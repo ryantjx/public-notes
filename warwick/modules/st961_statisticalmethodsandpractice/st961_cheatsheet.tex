@@ -1,0 +1,1505 @@
+\documentclass[10pt]{article}
+
+\usepackage{st961_notes_style}
+
+% --- Environments (kept minimal/compact) ---
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}{Example}[section]
+
+\begin{document}
+
+% Narrow columns: disable paragraph indentation.
+\setlength{\parindent}{0pt}
+
+\begin{multicols*}{3}
+
+\section{Key Equations}
+
+\subsection{Basic Statistics}
+\textbf{Sample Mean:} $\overline{X} = \frac{1}{n} \sum_{i=1}^n X_i$
+
+\textbf{Sample Variance (unbiased):} $S^2 = \frac{1}{n-1} \sum_{i=1}^n (X_i - \overline{X})^2$
+
+\textbf{MSE:} $\mathrm{MSE}(\hat\theta) = \mathrm{Var}(\hat\theta) + \mathrm{Bias}^2(\hat\theta)$
+
+\subsection{Key Limit Theorems}
+\textbf{CLT:} $Z_n = \frac{\overline{X} - \mu}{\sigma/\sqrt{n}} \xrightarrow{d} \N(0,1)$
+
+\textbf{WLLN:} $\overline{X} \xrightarrow{p} \mu$ (Convergence in probability)
+
+\subsection{Linear Models}
+\textbf{Model:} $Y = X\beta + \varepsilon$, $\varepsilon \sim N(0, \sigma^2 I)$
+
+\textbf{MLE for $\beta$:} $\hat{\beta} = (X^TX)^{-1}X^TY$
+
+\textbf{MLE for $\sigma^2$:} $\hat{\sigma}^2_{MLE} = \frac{1}{n} (Y - X\hat{\beta})^T(Y - X\hat{\beta})$
+
+\textbf{Unbiased $\sigma^2$:} $S^2 = \frac{1}{n-p} (Y - X\hat{\beta})^T(Y - X\hat{\beta})$
+
+\textbf{Distributions:} 
+$\hat{\beta} \sim N\left(\beta, \sigma^2 (X^TX)^{-1}\right)$, 
+$\frac{(n-p)S^2}{\sigma^2} \sim \chi^2_{n-p}$
+
+\textbf{Hat Matrix:} $\hat{Y} = H Y$ where $H = X (X^TX)^{-1} X^T$
+
+\textbf{SSE Decomposition:} $TSS = RegSS + SSE$
+
+\textbf{$R^2$:} $R^2 = \frac{RegSS}{TSS} = 1 - \frac{SSE}{TSS}$
+
+\subsection{Inference Tests}
+\textbf{t-test (single $\beta_j$):} $T_j = \frac{\hat{\beta}_j}{s \sqrt{d_{jj}}} \sim t_{n-k}$
+
+\textbf{F-test (model):} $F = \frac{RegSS/(k-1)}{SSE/(n-k)} \sim F_{k-1, n-k}$
+
+\subsection{GLMs}
+\textbf{EDM Density:} $f_Y(y|\theta,\phi) = a(y,\phi) \exp\left(\frac{y\theta - b(\theta)}{\phi}\right)$
+
+\textbf{Mean \& Variance:} $\mathbb{E}[Y] = b'(\theta) = \mu$, $\mathrm{Var}(Y) = \phi b''(\theta) = \phi V(\mu)$
+
+\textbf{Link Function:} $g(\mu) = \eta = X\beta$
+
+\textbf{Unit Deviance:} $d(y,\mu) = 2 [t(y,y) - t(y,\mu)]$
+
+\textbf{Total Deviance:} $D(y,\mu) = \sum_{i=1}^{n} w_i d(y_i, \mu_i)$
+
+% \subsection{MLE \& Fisher Information}
+% \textbf{Log-likelihood:} $\ell(\theta; \mathbf{x}) = \sum_{i=1}^n \log f(x_i; \theta)$
+
+% \textbf{Fisher Info:} $I(\theta) = -\mathbb{E}\left[\frac{\partial^2\ell}{\partial \theta^2}\right]$
+
+% \textbf{Cramér-Rao:} $\var(\hat{\theta}) \geq \frac{1}{I(\theta)}$
+
+
+
+\section{Key Definitions}
+
+\textbf{Chebyshev's Inequality}: For any random variable $X$ with mean $\mu$ and variance $\sigma^2$, for any $k > 0$,
+\[
+P(|X - \mu| \geq k\sigma) \leq \frac{1}{k^2}.
+\]
+
+Use case: Proving the Weak Law of Large Numbers.
+
+\textbf{Cauchy-Schwarz Inequality}: For any random variables $X$ and $Y$,
+\[
+|\text{Cov}(X,Y)| \leq \sqrt{\text{Var}(X) \text{Var}(Y)}.
+\]
+
+Use case: Proving $|R^2| \leq 1$ in linear regression.
+
+\section{Inference}
+\textbf{Sample Statistic / Estimator}: A function of the sample data used to estimate a population parameter.
+
+\begin{theorem}[Central Limit Theorem (CLT)]
+Let $f$ be a density, unknown mean $\mu$ and known/finite variance $\sigma^2$ for i.i.d. random variables. Let $\overline{X}$ be the sample mean of a random sample from $f$ and define
+\[
+\boxed{Z_n = \frac{\overline{X} - \mathbb{E}[\overline{X}]}{\sqrt{\text{Var}(\overline{X})}} = \frac{\overline{X} - \mu}{\sigma/\sqrt{n}}}
+\]
+Then $Z_n \xrightarrow{d} \N(0,1)$ as $n\to\infty$.
+\end{theorem}
+
+Proof: Get first moment of $Z_n$, expand the MGF using taylor series, take limit as $n\to\infty$ to get MGF of standard normal.
+
+\subsection{Key Derived Distributions}
+
+\subsubsection{Chi-squared (\texorpdfstring{$\chi^2$}{chi-squared})}
+If $Z_1, Z_2, \ldots, Z_k$ are independent sum of squares of standard normal random variables, then
+\[
+\boxed{\sum_{i=1}^k Z_i^2 \sim \chi^2_k}
+\]
+
+If $X_1,\ldots,X_n$ is a random sample from $\N(\mu,\sigma^2)$, then
+\[
+\boxed{\frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1}}
+\]
+where $S^2 = \frac{1}{n-1} \sum_{i=1}^n (X_i - \overline{X})^2$. Sample variance scaled by population variance follows a chi-squared distribution with $n-1$ degrees of freedom. 
+
+Note: $\overline{X}$ and $\sum_{i=1}^{n} (X_i - \overline{X})^2$ are independent.
+
+\textbf{PDF of $\chi^2_k$}
+\[
+f(x) = \frac{1}{2^{k/2} \Gamma(k/2)} x^{k/2 - 1} e^{-x/2}, \quad x > 0
+\]
+
+with $k$ degrees of freedom. 
+
+\[
+m_{\chi^2_k}(t) = (1 - 2t)^{-k/2}, \quad t < \frac{1}{2}
+\]
+Therefore, 
+\[
+\mathbb{E}[\chi^2_k] = m_X'(0) = k
+\]
+\[
+\text{Var}(\chi^2_k)=  m_X''(0) - [m_X'(0)]^2 = 2k
+\]
+
+\textbf{Sum of Chi-squared Variables:} If $X_i \sim \chi^2_{k_i}$ are independent,
+\[
+\sum X_i \sim \chi^2_{\sum k_i}
+\]
+
+\textbf{Sum of Squared Normals:} If $X_i$ independent normals,
+
+\[
+U = \sum_{i=1}^n \left(\frac{(X_i - \mu)}{\sigma}\right)^2 \sim \chi^2_n.
+\]
+
+and if $X_i \sim N(\mu, \sigma^2)$ have same mean and variance, then
+\[
+U = \sum_{i=1}^n \left(\frac{X_i - \mu}{\sigma}\right)^2 \sim \chi^2_{n}.
+\]
+
+\subsubsection{Student t distribution}
+If $Z \sim \N(0,1)$ and $U \sim \chi^2_k$ are independent, then
+\[
+\boxed{T = \frac{Z}{\sqrt{U/k}} \sim t_k}
+\]
+
+\textbf{PDF of $t_k$}
+\[
+f(t) = \frac{\Gamma\left(\frac{k+1}{2}\right)}{\sqrt{k\pi} \Gamma\left(\frac{k}{2}\right)} \
+\left(1 + \frac{t^2}{k}\right)^{-\frac{k+1}{2}}, \quad -\infty < t < \infty
+\]
+with $k$ degrees of freedom. 
+
+As $k \to \infty$, $t_k \to \frac{1}{\sqrt{2 \pi}} \exp \left(-\frac{t^2}{2}\right) \sim \N(0,1)$.
+
+Note: MGF does not exist for $t$ distribution.
+
+\textbf{Pooled Sample Variance $S_p^2$}
+
+Suppose $X_1, \ldots, X_{n_X} \sim \N(\mu_X, \sigma^2)$ and $Y_1, \ldots, Y_{n_Y} \sim \N(\mu_Y, \sigma^2)$ are independent samples with common variance $\sigma^2$.
+
+Result 1: Normality of Difference of Sample Means
+\[
+\overline{X} - \overline{Y} \sim N\!\left(\mu_X-\mu_Y,\; \frac{\sigma^2}{n_X}+\frac{\sigma^2}{n_Y}\right)
+\]
+
+\[
+Z=\frac{(\overline{X}-\overline{Y})-(\mu_X-\mu_Y)}{\sigma\sqrt{\frac{1}{n_X}+\frac{1}{n_Y}}}\sim\N(0,1)
+\]
+
+Result 2: Distribution of Pooled Sample Variance
+\[
+\begin{aligned}
+    U &=\frac{(n_X-1)S_X^2}{\sigma^2}+\frac{(n_Y-1)S_Y^2}{\sigma^2} \\
+    &=\frac{(n_X-1)S_X^2+(n_Y-1)S_Y^2}{\sigma^2} \sim \chi^2_{n_X+n_Y-2}
+\end{aligned}
+\]
+
+Combining Results 1 and 2:
+\[
+\begin{aligned}
+T &= \frac{Z}{\sqrt{U / k}} = \frac{Z}{\sqrt{U / (n_X+n_Y-2)}} \\
+&= \frac{\frac{(\overline{X}-\overline{Y})-(\mu_X-\mu_Y)}{\sigma\sqrt{\frac{1}{n_X}+\frac{1}{n_Y}}}}{\sqrt{\frac{(n_X-1)S_X^2+(n_Y-1)S_Y^2}{\sigma^2(n_X+n_Y-2)}}} \\
+&= \frac{(\overline{X}-\overline{Y})-(\mu_X-\mu_Y)}{S_p \sqrt{\frac{1}{n_X}+\frac{1}{n_Y}}} \sim t_{n_X+n_Y-2}
+\end{aligned}
+\]
+where $S_p^2 = \frac{(n_X-1)S_X^2+(n_Y-1)S_Y^2}{n_X+n_Y-2}$
+
+\subsubsection{F distribution}
+If $U_1 \sim \chi^2_{d_1}$ and $U_2 \sim \chi^2_{d_2}$ are independent, then
+\[
+\boxed{F = \frac{U_1/d_1}{U_2/d_2} \sim F_{d_1, d_2}}
+\]
+
+\textbf{PDF of $F_{d_1, d_2}$}
+
+\begin{multline*}
+f(x)=\frac{\Gamma\left(\frac{m+n}{2}\right)}{\Gamma\left(\frac{m}{2}\right)\Gamma\left(\frac{n}{2}\right)}\left(\frac{m}{n}\right)^{m/2} \\
+\times \frac{x^{m/2-1}}{\left(1+\frac{mx}{n}\right)^{(m+n)/2}},\quad x>0.
+\end{multline*}
+
+with $d_1$ and $d_2$ degrees of freedom.
+
+For two independent normal samples,
+\[
+\frac{S_X^2/\sigma_X^2}{S_Y^2/\sigma_Y^2} \sim F_{n_X-1,n_Y-1}.
+\]
+
+Note: $T^2 \sim F_{1, k}$ if $T \sim t_k$.
+
+\subsection{Point Estimation - Unbiasedness and Consistency}
+
+\subsubsection{Unbiased}: Expected value of estimator equals parameter being estimated.
+
+\[
+\mathbb{E}[\hat{\theta}] = \theta
+\]
+
+\[
+\mathrm{Bias}(\hat\theta)=\mathbb{E}[\hat\theta]-\theta.
+\]
+
+\textbf{Asymptotic Unbiasedness}: $\lim_{n\to\infty} \mathrm{Bias}(\hat\theta) = 0$.
+
+\subsubsection{Consistency}
+Convergence in probability states that $X_n\xrightarrow{p}X$ if for every $\epsilon > 0$,
+\[
+\lim_{n\to\infty}\mathbb{P}(|X_n-X|\ge \epsilon)=0
+\]
+A point estimator $\hat\theta$ is consistent for parameter $\theta$ if
+\[
+\boxed{\hat\theta\xrightarrow{p}\theta}
+\]
+
+\textbf{Example 1: Weak Law of Large Numbers (WLLN)}
+\[
+\overline{X} \xrightarrow{p} \mu
+\]
+for i.i.d. random variables $X$ with mean $\mu$ and finite variance $\sigma^2$. Proof: By Chebyshev's inequality,
+\[
+P(|\overline{X} - \mu| \geq \epsilon) \leq \frac{\sigma^2}{n \epsilon^2} \to 0 \text{ as } n \to \infty.
+\]
+
+\begin{theorem}[Continuous Mapping Theorem]
+Suppose $X_n\xrightarrow{p}a$ and $g$ then $g(X_n)\xrightarrow{p}g(a)$ if $g$ is continuous at $a$.
+
+E.g. if $X_n\xrightarrow{p}a$, then $(X_n)^k\xrightarrow{p}(a)^k$
+\end{theorem}
+
+Proof: See notes.
+
+We can see that $S^2 \xrightarrow{p} \sigma^2$, so $S^2$ is a consistent estimator for $\sigma^2$.
+\[
+\begin{aligned}
+    S^2 &= \frac{1}{n-1} \sum_{i=1}^n (X_i-\overline{X})^2 \\
+    &= \frac{n}{n-1}\left(\frac{1}{n}\sum_{i=1}^n X_i^2 - \overline{X}^2\right) \\
+    S^2&\xrightarrow{p} \mathbb{E}[X^2]-\mu^2 = \sigma^2.
+\end{aligned}
+\]
+
+\textbf{Example 3: MSE Consistency}
+\[
+\mathrm{MSE}(\hat\theta) = \mathbb{E}\big[(\hat\theta-\theta)^2\big].
+\]
+If $\mathrm{MSE}(\hat\theta) \to 0$ as $n \to \infty$, then $\hat\theta$ is consistent for $\theta$.
+
+\[
+\begin{aligned}
+\mathrm{MSE}(\hat\theta) &= \mathbb{E}\big[(\hat\theta-\theta)^2\big] \\
+% &= \mathbb{E}\big[\hat{\theta}^2 - 2\hat{\theta}\theta + \theta^2\big] \\
+&= \mathbb{E}\big[\hat{\theta}^2\big] - 2\theta \mathbb{E}[\hat{\theta}] + \theta^2 \\
+&= \mathbb{E}\big[\hat{\theta}^2\big] - (\mathbb{E}[\hat{\theta}])^2 + (\mathbb{E}[\hat{\theta}])^2 - 2\theta \mathbb{E}[\hat{\theta}] + \theta^2 \\
+&= \mathrm{Var}(\hat\theta) + \mathrm{Bias}^2(\hat\theta)
+\end{aligned}
+\]
+
+Note: Consistency in MSE implies consistency in probability. By Chebyshev's inequality, $\mathbb{P}(|\hat\theta-\theta|\ge \epsilon) \le \frac{\mathrm{MSE}(\hat\theta)}{\epsilon^2}$
+
+Example: Obtain $MSE(\hat{\sigma}^2)$ and $MSE(S^2)$ by using bias, expectation and variance of chi-squared distribution, then solving for MSE.
+
+\subsection{Interval Estimation}
+Let $X_1,\ldots,X_n$ be a random sample from $f(x;\theta)$. Let $L(X)$ and $U(X)$ satisfy
+\[
+\mathbb{P}(L \le \theta \le U) = 1-\alpha
+\]
+where $0<\alpha<1$. Then $(L,U)$ is a $100(1-\alpha)\%$ confidence interval for $\theta$.
+
+\textbf{CLT-Based CIs (approximate, large $n$):}
+
+\underline{Mean (known $\sigma^2$)}:
+\[
+\overline{X} \pm z_{\alpha/2}\frac{\sigma}{\sqrt{n}}
+\]
+where $\mathbb{P} (Z > z_{\alpha/2}) = \alpha/2$ for $Z \sim \N(0,1)$.
+
+\underline{Mean (unknown $\sigma^2$)}:
+\[
+\overline{X} \pm z_{\alpha/2}\frac{S}{\sqrt{n}}
+\]
+
+\underline{Difference in Means (unknown $\sigma^2$)}:
+\[
+(\overline{X}-\overline{Y}) \pm z_{\alpha/2}\sqrt{\frac{S_X^2}{n_X}+\frac{S_Y^2}{n_Y}}
+\]
+
+\underline{Proportion ($X \sim Bern(p)$)} with sample proportion $\hat p = \frac{X}{n}$:
+\[
+\hat p \pm z_{\alpha/2}\sqrt{\frac{\hat p(1-\hat p)}{n}}
+\]
+\underline{Difference in Proportions}:
+\[
+(\hat p_X-\hat p_Y) \pm z_{\alpha/2}\sqrt{\frac{\hat p_X(1-\hat p_X)}{n_X}+\frac{\hat p_Y(1-\hat p_Y)}{n_Y}}
+\]
+
+\textbf{Normal Population CIs (exact):}
+
+\underline{Mean (unknown $\sigma^2$, $t$ distribution)}:
+\[
+\overline{X} \pm t_{n-1,\alpha/2}\frac{S}{\sqrt{n}}
+\]
+
+\underline{Difference in $\mu$ (equal $\sigma^2$)}:
+
+\[
+(\overline{X}-\overline{Y}) \pm t_{n_X+n_Y-2,\alpha/2}\sqrt{S_p^2\left(\frac{1}{n_X}+\frac{1}{n_Y}\right)}
+\]
+
+where $S_p^2 = \frac{(n_X-1)S_X^2+(n_Y-1)S_Y^2}{n_X+n_Y-2}$
+
+\underline{Variance (unknown $\mu$ and $\sigma^2$)}:
+\[
+Q=\frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1}
+\]
+
+\[
+\left(\frac{(n-1)S^2}{\chi^2_{n-1,1-\alpha/2}},\;\frac{(n-1)S^2}{\chi^2_{n-1,\alpha/2}}\right)
+\]
+\underline{Ratio of variances (two normal populations)}:
+\[
+Q=\frac{S_X^2/\sigma_X^2}{S_Y^2/\sigma_Y^2} \sim F_{n_X-1,n_Y-1}.
+\]
+\[
+\left(\frac{S_X^2}{S_Y^2}\cdot\frac{1}{F_{n_X-1,n_Y-1,1-\alpha/2}},\;\frac{S_X^2}{S_Y^2}\cdot F_{n_X-1,n_Y-1,1-\alpha/2}\right)
+\]
+
+\section{Maximum Likelihood Estimation}
+\subsection{Definition}
+\textbf{Likelihood Function}
+\[
+L(\theta; \mathbf{x}) = f(\mathbf{x}; \theta) = \prod_{i=1}^n f(x_i; \theta)
+\]
+\[
+\boxed{\ell(\theta; \mathbf{x}) = \log L(\theta; \mathbf{x}) = \sum_{i=1}^n \log f(x_i; \theta)}
+\]
+
+\textbf{Sufficient Statistic}: A statistic $T(\mathbf{X})$ is sufficient for parameter $\theta$ if the conditional distribution of the sample $\mathbf{X}$ given the statistic $T(\mathbf{X})$ does not depend on $\theta$. i.e. $\mathbf{X} | T(\mathbf{X})$ is independent of $\theta$.
+
+If $\hat{\theta}$ (the MLE) is a sufficient statistic for $\theta$, then it contains all the information about $\theta$ that is available from the sample.
+
+\textbf{Factorization Theorem}: Let $f(\mathbf{x}; \theta)$ be the joint pdf of a random sample $\mathbf{X}$ from a distribution with parameter $\theta$. A statistic $T(\mathbf{X})$ is sufficient for $\theta$ if and only if there exist functions $g(t; \theta)$ and $h(\mathbf{x})$ such that
+\[
+f(\mathbf{x}; \theta) = g(T(\mathbf{x}); \theta) h(\mathbf{x})
+\]
+
+Example: Factorization for normal distribution. Split into $h(x)$ and $g(\bar{x}, \mu)$. $T(x) = \bar{x}$ is sufficient for $\mu$.
+
+\subsection{Cramér-Rao Inequality and Lower Bound}
+
+\textbf{Cramer-Rao Lower Bound}: For an unbiased estimator $\hat{\theta}$ of parameter $\theta$, the the minimum variance that any unbiased estimator can achieve is given by:
+\[
+    \boxed{\var(\hat{\theta}) \geq \frac{1}{I(\theta)}}
+\]
+where $I(\theta)$ is the Fisher Information, the measure of information about the parameter $\theta$ contained in the data. It is defined as 
+
+\[
+\boxed{I(\theta) = \mathbb{E}\left[\left(\frac{\partial \ell(\theta; X)}{\partial \theta} \right)^2\right] = -\mathbb{E}\left[\frac{\partial^2\ell(\theta ; X)}{\partial \theta^2}\right]}
+\]
+
+Proof: Exercise 2.3.1. To review!!!
+
+Example 2.2: $I(\mu)$ for normal distribution. Check that $I(\mu) = \frac{n}{\sigma^2}$ and by Cramer-Rao, $\var(\tilde{\mu}) \geq \frac{\sigma^2}{n}$ attained by MLE $\tilde{\mu} = \bar{X}$.
+
+\subsection{Properties of MLEs}
+\begin{enumerate}
+    \item \textbf{Invariance property}: Let $\phi = g(\theta)$, then the MLE of $\phi$ is $\hat{\phi} = g(\hat{\theta})$ and $\hat{\theta} = g^{-1}(\hat{\phi})$.
+    \item \textbf{Efficient}: MLE is the unique unbiased estimator that attains the Cramér-Rao lower bound (minimum variance).
+    \item \textbf{Consistent and Asymptotically normal}: $(\hat{\theta} - \theta) \xrightarrow{d} N(\theta, \mathbf{I}_\theta^{-1})$ as $n \to \infty$, where $\mathbf{I}_\theta$ is the Fisher information matrix.
+\end{enumerate}
+
+\subsection{MLE for Multi-Parameter}
+MLE $\hat{\theta}$ solves for $\nabla \ell(\theta; x) = 0$.
+
+Exercise 2.5.1, 2.5.2, 2.5.3: In notes. Solve to get an understanding of MLE for multi-parameter.
+
+\textbf{Cramer Rao for Multi-Parameter}: 
+For vector $\theta = (\theta_1, \theta_2)^T$
+\[
+\text{Var}[\hat{\theta}_j] \geq [[\mathbf{I}(\theta)]^{-1}]_{jj}
+\]
+\[
+\boxed{\mathbf{I}(\theta) = -\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta \partial \theta^T}\right] = \begin{pmatrix}
+-\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta_1^2}\right] & -\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta_1 \partial \theta_2}\right] \\
+-\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta_2 \partial \theta_1}\right] & -\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta_2^2}\right]
+\end{pmatrix}}
+\]
+
+where diagonal elements are $I_{ii}(\theta) = \var\left[\frac{\partial \ell}{\partial \theta_i}\right]$ and off-diagonal elements are $I_{jk}(\theta) = \text{Cov}\left(\frac{\partial \ell}{\partial \theta_j}, \frac{\partial \ell}{\partial \theta_k}\right)$.
+
+Asymptotically normal continues to hold: $(\hat{\theta} - \theta) \xrightarrow{d} N(\theta, [\mathbf{I} (\theta)]^{-1})$
+
+\textbf{Invariance property in multi-parameter}: Define $G(\theta) = [\partial g_i / \partial \theta_j] \in \mathbb{R}^{m \times n}$  then asymptotic distribution is 
+\[
+g(\hat{\theta}) - g(\theta) \xrightarrow{d} N(0, G(\theta)^T [\mathbf{I}(\theta)]^{-1} G(\theta))
+\]
+
+Exercise 2.5.3: Invariance property to derive asymptotic MLE for transformation $\sigma^2 = g(\mu, \sigma)$ for normal density. $G = [\partial g / \partial \mu, \partial g / \partial \sigma] = [0, 2\sigma]$. Obtain $G I^{-1} G^T = \frac{2\sigma^4}{n}$ where 
+\[
+\mathbf{I} 
+= \begin{pmatrix}
+-\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \mu^2}\right] & -\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \mu \partial \sigma}\right] \\
+-\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \sigma \partial \mu}\right] & -\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \sigma^2}\right]
+\end{pmatrix}
+= \begin{pmatrix}\frac{n}{\sigma^2} & 0 \\ 0 & \frac{2n}{\sigma^2}\end{pmatrix}
+\]
+
+\section{Hypothesis Testing}
+
+\textbf{Type I Error} ($\alpha$): Rejecting $H_0$ when $H_0$ is true.
+\textbf{Type II Error} ($\beta$): Not rejecting $H_0$ when $H_0$ is false.
+\textbf{Power} ($1-\beta$): Probability of correctly rejecting $H_0$ when $H_0$ is false. $\beta(\theta) \in P(X \in C_\alpha)$
+
+{\footnotesize
+\begin{center}
+\begin{tabular}{|l|c|c|}
+\hline
+ & $H_0$ True & $H_0$ False \\
+\hline
+Not Reject $H_0$ & Correct ($1-\alpha$) & Type II ($1-\beta$) \\
+\hline
+Reject $H_0$ & Type I ($\alpha$) & Correct ($\beta$) \\
+\hline
+\end{tabular}
+\end{center}
+}
+
+\subsection{Simple Likelihood Ratio Test (SLRT)}
+Define $H_0: \theta = \theta_0$ vs $H_1: \theta = \theta_\alpha$,
+\[
+\boxed{\lambda (x) = \frac{L(\theta_\alpha| x)}{L(\theta_0| x)}}
+\]
+If $\lambda(x)$ is large, then $H_1$ is more likely. Level $\alpha$ SLRT rejects $H_0$ when 
+\[
+x \in C_\alpha = \{x: \lambda(x) \geq A_\alpha\}
+\]
+
+where $A_\alpha$ is chosen such that $\mathbb{P}(X \in C_\alpha | H_0 = True) = \alpha$, which means that the Type I error rate is $\alpha$.
+
+$A_\alpha$ is the \textbf{threshold on the likelihood ratio}. We want to reject when the data is "much more likely" under $H_1$ than $H_0$ (i.e., \textbf{when $\lambda(x)$ is large}).
+
+
+\textbf{Neyman-Pearson Lemma}: Among all tests of size $\alpha$, the SLRT has the highest power $\beta(\theta_\alpha)$.
+
+\textbf{Uniformly Most Powerful (UMP) Test}: Now, you want a single critical region $C_\alpha$ that works for all $\theta_\alpha \in \Theta_\alpha$. 
+\begin{enumerate}
+    \item $C_\alpha$ does not depend on which $\theta_\alpha$ is true.
+    \item For every $\theta_\alpha \in \Theta_\alpha$, its power $\beta(\theta_\alpha)  =  \mathbb{P}(X \in C_\alpha | H_1 = True)$ is at least as large as that of any other test of size $\alpha$.
+\end{enumerate}
+
+\subsection{Generalized Likelihood Ratio Test (GLRT)}
+Define $H_0: \theta \in \Theta_0$ vs $H_1: \theta \in \Theta_\alpha = \Theta \setminus \Theta_0$,
+\[
+\boxed{\lambda (x) = \frac{\arg \max_{\theta \in \Theta_\alpha} L(\theta| x)}{\arg \max_{\theta \in \Theta_0} L(\theta| x)} = \frac{L(\hat{\theta}| x)}{L(\hat{\theta}_0| x)}}
+\]
+where $\lambda$ is chosen such that $\sup_{\theta \in \Theta_0} \mathbb{P}(X \in C_\alpha | H_0 = True) = \alpha$. This is picking the maximum threshold such that the Type I error rate is $\alpha$ for all $\theta \in \Theta_0$. 
+\[
+\boxed{r(X) = \log \lambda (X) = \ell(\hat{\theta}|\mathbf{x}) - \ell(\hat{\theta}_0|\mathbf{x})}
+\]
+% Reject for "large evidence against $H_0$" when $r(X) \geq c_\alpha$ or small $\lambda$.
+
+\begin{theorem}
+[Wilks' Theorem]
+Under regularity conditions, under $H_0$, as $n \to \infty$,
+\[
+2r(X) \xrightarrow{d} \chi^2_{\dim \Theta - \dim \Theta_0}
+\]
+\end{theorem}
+which allows us to approximate the distribution of $2r(X)$ under $H_0$ for large samples.
+
+\subsection{Discrete Distributions}
+\subsubsection{Multinomial Distribution}
+Suppose $n$ iid trials with outcome $i$ of probability $\theta_i$, for any $i \in \{1, \ldots, k\}$, and $x_i$ is the number of times outcome $i$ occurs, with $\sum_{i=1}^k x_i = n$.
+\[
+L = \frac{n!}{\prod_{j=1}^{n} x_j!} \prod_{i=1}^k \theta_i^{x_i}
+\]
+
+\[
+\boxed{\ell(\theta; x) = \text{constant} + \sum_{i=1}^k x_i \log \theta_i}
+\]
+
+where MLE is $\hat{\theta}_i = \frac{x_i}{n}$.
+
+
+\subsubsection{Chi-squared Goodness-of-Fit Test}
+Test whether $H_0$ is arbitrary.
+\[
+r(X) = \sum_{i=1}^k X_i \log \hat{\theta}_i - \sum_{i=1}^k X_i \log \theta_i(\hat{\phi})
+\]
+where $\hat{\theta}_i = \frac{X_i}{n}$ and $\theta_i(\hat{\phi})$ is the MLE under $H_0$. By Wilks' Theorem, under $H_0$,
+\[
+2r(X) \xrightarrow{d} \chi^2_{k-1 - m}
+\]
+where $k-1$ is the dimensions of $\theta$ and $m$ is the number of free parameters in $\phi$. With taylor expansion, we can approximate
+\[
+2r(X) = \sum_{i=1}^k X_i [\log \hat{\theta}_i - \log \theta_i(\hat{\phi})] \approx \sum_{i=1}^k \frac{(X_i - \mu_i)^2}{\mu_i}
+\]
+where $\mu_i = n \theta_i(\hat{\phi})$ is the expected count under $H_0$. Therefore, we can use
+\[
+X^2 = \sum_{i=1}^k \frac{(O_i - e_i)^2}{e_i}
+\]
+as the test statistic for the chi-squared goodness-of-fit test, where $O_i$ is the observed count and $e_i$ is the expected count under $H_0$. In a contingency table with $r$ rows and $c$ columns,
+\[
+\boxed{X^2 = \sum_{i=1}^{r} \sum_{j=1}^c \frac{(O_{ij} - e_{ij})^2}{e_{ij}} \sim \chi^2_{(r-1)(c-1)}}
+\]
+
+\subsection{CI vs HT}
+% There is a duality between confidence intervals and hypothesis tests:
+
+\textbf{Definitions:}
+\begin{itemize}
+    \item $I(X)$: Confidence interval - the set of parameter values $\theta_0$ that are \emph{not rejected} by the observed data $\mathbf{x}$
+    \item $C_\alpha(\theta_0)$: Critical region - the set of data $\mathbf{x}$ that would lead to \emph{rejecting} $H_0: \theta = \theta_0$ at level $\alpha$
+\end{itemize}
+
+\textbf{Duality:}
+\[
+I(X) = \{\theta_0 : \mathbf{x} \notin C_\alpha(\theta_0)\}
+\]
+"The CI contains all $\theta_0$ for which we would not reject $H_0$ given $\mathbf{x}$"
+
+\[
+C_\alpha(\theta_0) = \{\mathbf{x} : \theta_0 \notin I(\mathbf{x})\}
+\]
+"The rejection region contains all $\mathbf{x}$ for which the CI does not contain $\theta_0$"
+
+\textbf{Implication:} If $I(X)$ is a $(1-\alpha)$ CI, then $\theta_0 \in I(X)$ iff we fail to reject $H_0: \theta = \theta_0$ at level $\alpha$.
+
+\section{Linear Models}
+\[
+Y = X\beta + \varepsilon \quad \varepsilon \sim N(0, \sigma^2 I)
+\]
+\textbf{Assumptions}
+\begin{enumerate}[label=\arabic*.]
+	\item \textbf{Linearity}: relationship between response and predictors is linear in parameters.
+	\item \textbf{Independence}: $\varepsilon_i$ are assumed to be independent. Likewise for $Y_i$.
+	\item \textbf{Homoscedasticity}: constant variance $\sigma^2$ for all $\varepsilon_i$.
+	\item \textbf{Normality}: $\varepsilon_i$ are normally distributed.
+\end{enumerate}
+
+\subsection{MLEs for NLMs}
+\[
+\begin{aligned}
+\ell(\beta, \sigma^2 | \mathbf{X}, \mathbf{y}) &= - \frac{n}{2} \ln(2\pi) - \frac{n}{2} \ln(\sigma^2) \\ &- \frac{(\mathbf{y} - \mathbf{X} \boldsymbol{\beta})^\top(\mathbf{y} - \mathbf{X} \boldsymbol{\beta})}{2 \sigma^2}
+\end{aligned}
+\]
+% \subsection{MLE for \texorpdfstring{$\beta$}{beta}}
+Taking $\frac{\partial \ell}{\partial \beta} = 0$:
+\[
+\boxed{\hat{\beta} = (X^TX)^{-1}X^TY}
+\]
+
+\textbf{Simple Linear Regression:} For $Y = \beta_0 + \beta_1 X + \varepsilon$:
+\[
+X^TX = \begin{bmatrix} n & \sum x_i \\ \sum x_i & \sum x_i^2 \end{bmatrix}
+\]
+\[
+(X^TX)^{-1} = \frac{1}{n\sum x_i^2 - (\sum x_i)^2} \begin{bmatrix} \sum x_i^2 & -\sum x_i \\ -\sum x_i & n \end{bmatrix}
+\]
+
+% \textbf{Multiple Linear Regression:} For $Y = \beta_0 + \beta_1 X_1 + \cdots + \beta_p X_p + \varepsilon$:
+% \[
+% X = \begin{bmatrix} 1 & x_{11} & \cdots & x_{1p} \\ \vdots & \vdots & \ddots & \vdots \\ 1 & x_{n1} & \cdots & x_{np} \end{bmatrix}_{n \times (p+1)}, \quad
+% \beta = \begin{bmatrix} \beta_0 \\ \beta_1 \\ \vdots \\ \beta_p \end{bmatrix}
+% \]
+% \[
+% X^TX = \begin{bmatrix} 
+% n & \sum x_{i1} & \cdots & \sum x_{ip} \\
+% \sum x_{i1} & \sum x_{i1}^2 & \cdots & \sum x_{i1}x_{ip} \\
+% \vdots & \vdots & \ddots & \vdots \\
+% \sum x_{ip} & \sum x_{ip}x_{i1} & \cdots & \sum x_{ip}^2
+% \end{bmatrix}_{(p+1) \times (p+1)}
+% \]
+
+\textbf{Properties of $\hat{\beta}$:}
+\begin{itemize}
+	\item \textbf{Unbiased}: $\mathbb{E}[\hat{\beta}] = \beta$
+	\item \textbf{Variance}: $\mathrm{Var}(\hat{\beta}) = \sigma^2 (\mathbf{X}^\top \mathbf{X})^{-1}$
+	\item \textbf{Distribution}: $\hat{\beta} \sim N(\beta, \sigma^2 (\mathbf{X}^\top \mathbf{X})^{-1})$
+\end{itemize}
+
+% \subsubsection{ML estimation for \texorpdfstring{$\sigma^2$}{sigma-squared}}
+Taking $\frac{\partial \ell}{\partial \sigma^2} = 0$:
+\[
+\boxed{\hat{\sigma}^2_{MLE} = \frac{1}{n}(Y - X\hat{\beta})^T(Y - X\hat{\beta}) = \frac{\varepsilon^\top \varepsilon}{n}}
+\]
+where $\varepsilon = Y - X\hat{\beta}$ are the residuals. $\hat{\sigma}^2_{MLE}$ is a biased estimator for $\sigma^2$.
+\[
+\mathbb{E}[\hat{\sigma}^2_{MLE}] = \frac{1}{n} \mathbb{E}[\varepsilon^\top (\mathbf{I} - \mathbf{H}) \varepsilon] = \frac{\sigma^2}{n} \text{tr}(\mathbf{I} - \mathbf{H}) = \frac{n - p}{n} \sigma^2
+\]
+An unbiased estimator is
+\[
+\boxed{S^2 = \frac{1}{n - p} (Y - X\hat{\beta})^\top (Y - X\hat{\beta})} = \frac{\varepsilon^\top \varepsilon}{n - p}
+\]
+where $p$ is the number of parameters in $\beta$ (including intercept).
+
+\subsection{Hat Matrix \texorpdfstring{$\mathbf{H}$}{H}}
+\[
+\boxed{\hat{Y} = X \hat{\beta} = X (X^\top X)^{-1} X^\top Y = H Y}
+\]
+where $\mathbf{H} = X (X^\top X)^{-1} X^\top$ is the hat matrix that maps $Y$ to $\hat{Y}$. Properties of $\mathbf{H}$:
+\begin{itemize}
+    \item Symmetric: $\mathbf{H} = \mathbf{H}^\top$
+    \item Idempotent: $\mathbf{H}^2 = \mathbf{H}$
+    \item Rank and Trace: $\text{rank}(\mathbf{H}) = p$ and $\text{tr}(\mathbf{H}) = p$
+    \item $I-H$ is also symmetric and idempotent with rank $n-p$ and trace $n-p$.
+\end{itemize}
+
+\subsection{Sampling Distributions of MLEs}
+\[
+	\boxed{\hat{\beta} \sim N\left(\beta, \sigma^2 (X^\top X)^{-1}\right)}
+\]
+Note: If $Y \sim N(\mu, \Sigma)$, $\Sigma \in \mathbb{R}^{n \times n}$, $\mu \in \mathbb{R}^{n \times 1}$ then $A Y \sim N(A \mu, A \Sigma A^\top)$
+
+Proof: 
+\[
+\begin{aligned}
+\mathrm{Var} \hat{\beta} 
+&= \mathrm{Var}[(X^T X)^{-1} X^T (X\beta + \epsilon)] \\
+&= (X^T X)^{-1} X^T \mathrm{Var}(\epsilon) X (X^T X)^{-1} \\
+&= \sigma^2 (X^T X)^{-1}
+\end{aligned}
+\]
+
+\[
+\boxed{\frac{(n-k)S^2}{\sigma^2}  = \frac{(Y - X\hat{\beta})^\top (Y - X\hat{\beta})}{\sigma^2} \sim \chi^2_{n-k}}
+\]
+
+
+% \subsubsection{Sampling Distribution of \texorpdfstring{$\beta$}{beta}}
+% \subsubsection{Sampling Distribution of \texorpdfstring{$\sigma^2$}{sigma-squared}}
+
+\section{Categorical Models}
+% Categorical variables (factors) with $d$ levels require $d-1$ dummy variables. One level is the reference level.
+
+\subsection{Reference Level Parametrization}
+For categorical variable with levels A, B, C (reference = A):
+\[
+Y = \beta_0 + \beta_1 X_1 + \mu_B x_B + \mu_C x_C + \varepsilon
+\]
+where $x_B, x_C$ are dummy variables (0/1 indicators).
+
+\textbf{Design Matrix:}
+\[
+\mathbf{X} = \begin{bmatrix} 1 & x_{11} & 0 & 0 \\ 1 & x_{21} & 1 & 0 \\ 1 & x_{31} & 0 & 1 \end{bmatrix}, \quad \boldsymbol{\beta} = \begin{bmatrix} \beta_0 \\ \beta_1 \\ \mu_B \\ \mu_C \end{bmatrix}
+\]
+
+\textbf{Fitted Lines:}
+\begin{itemize}
+	\item A (ref): $\hat{Y} = \hat{\beta}_0 + \hat{\beta}_1 X_1$
+	\item B: $\hat{Y} = (\hat{\beta}_0 + \hat{\mu}_B) + \hat{\beta}_1 X_1$
+	\item C: $\hat{Y} = (\hat{\beta}_0 + \hat{\mu}_C) + \hat{\beta}_1 X_1$
+\end{itemize}
+
+Interpretation: $\mu_B$ is the difference in intercept between B and A.
+
+\subsection{No Reference Level}
+Include all $d$ levels (no intercept):
+\[
+Y = \beta_1 X_1 + \mu_A x_A + \mu_B x_B + \mu_C x_C + \varepsilon
+\]
+\[
+\mathbf{X} = \begin{bmatrix} x_{11} & 1 & 0 & 0 \\ x_{21} & 0 & 1 & 0 \\ x_{31} & 0 & 0 & 1 \end{bmatrix}, \quad \boldsymbol{\beta} = \begin{bmatrix} \beta_1 \\ \mu_A \\ \mu_B \\ \mu_C \end{bmatrix}
+\]
+
+\textbf{Fitted Lines:} $\hat{Y} = \hat{\beta}_1 X_1 + \hat{\mu}_j$ for level $j$.
+
+\subsection{Centering Parametrization}
+Center continuous predictor around mean $\bar{X}$:
+\[
+Y = \beta_1 (X - \bar{X}) + \mu_A x_A + \mu_B x_B + \mu_C x_C + \varepsilon
+\]
+
+\textbf{Design Matrix:}
+\[
+\mathbf{X} = \begin{bmatrix} (x_{11} - \bar{X}) & 1 & 0 & 0 \\ (x_{21} - \bar{X}) & 0 & 1 & 0 \\ (x_{31} - \bar{X}) & 0 & 0 & 1 \end{bmatrix}, \quad \boldsymbol{\beta} = \begin{bmatrix} \beta_1 \\ \mu_A \\ \mu_B \\ \mu_C \end{bmatrix}
+\]
+
+\textbf{Fitted Lines:}
+\begin{itemize}
+	\item A: $\hat{Y} = \hat{\mu}_A + \hat{\beta}_1 (X - \bar{X})$
+	\item B: $\hat{Y} = \hat{\mu}_B + \hat{\beta}_1 (X - \bar{X})$
+	\item C: $\hat{Y} = \hat{\mu}_C + \hat{\beta}_1 (X - \bar{X})$
+\end{itemize}
+
+Interpretation: $\mu_j$ is the mean response for level $j$ at $X = \bar{X}$.
+
+\subsection{Interaction Terms}
+For non-parallel regression lines:
+\[
+Y = \beta_0 + \beta_1 X_1 + \mu_B x_B + \mu_C x_C + \gamma_B (x_B \cdot X_1) + \gamma_C (x_C \cdot X_1) + \varepsilon
+\]
+
+\textbf{Fitted Lines:}
+\begin{itemize}
+	\item A: $\hat{Y} = \hat{\beta}_0 + \hat{\beta}_1 X_1$
+	\item B: $\hat{Y} = (\hat{\beta}_0 + \hat{\mu}_B) + (\hat{\beta}_1 + \hat{\gamma}_B) X_1$
+	\item C: $\hat{Y} = (\hat{\beta}_0 + \hat{\mu}_C) + (\hat{\beta}_1 + \hat{\gamma}_C) X_1$
+\end{itemize}
+
+Interpretation: $\gamma_B$ is the change in slope for B vs A.
+
+\subsection{R Commands}
+\begin{itemize}
+	\item \texttt{lm(Y \textasciitilde{} X + factor)} - Default uses first level as reference
+	\item \texttt{relevel(factor, ref = "B")} - Change reference level to B
+	\item \texttt{lm(Y \textasciitilde{} X + factor - 1)} - No intercept (all levels)
+	\item \texttt{lm(Y \textasciitilde{} X * factor)} - Includes interaction terms
+	\item \texttt{lm(Y \textasciitilde{} I(X - mean(X)) + factor)} - Centered X
+\end{itemize}
+
+\section{Regression Diagnostics}
+
+\subsection{Residuals}
+\[
+\hat{\varepsilon}_i = Y_i - \hat{Y}_i, \quad \hat{\boldsymbol{\varepsilon}} = (I_n - H)\mathbf{Y}
+\]
+\textbf{Distribution}: $\hat{\varepsilon}_i \sim N(0, \sigma^2(1-h_{ii}))$
+
+\textbf{Key Properties in OLS:}
+\begin{enumerate}
+    \item \textbf{Residuals sum to zero:} $\sum_{i=1}^n \hat{\varepsilon}_i = 0$
+    \item \textbf{Residuals orthogonal to fitted values:} $\sum_{i=1}^n \hat{\varepsilon}_i \hat{y}_i = 0$
+\end{enumerate}
+
+\textbf{Note}: While true errors $\varepsilon_i$ are uncorrelated by definition, residuals $\hat{\varepsilon}_i$ are weakly correlated: $\text{Cov}(\hat{\varepsilon}_i, \hat{\varepsilon}_j) = -\sigma^2 h_{ij}$ for $i \neq j$.
+
+\subsection{Leverage}
+$h_{ii}$ is the $i$-th diagonal element of hat matrix $H$. Measures how unusual $x_i$ is in predictor space.
+
+\textbf{Properties}:
+\begin{itemize}
+    \item $0 \leq h_{ii} \leq 1$
+    \item $\sum_{i=1}^n h_{ii} = p$ (total parameters)
+    \item Average: $\bar{h} = \frac{p}{n}$
+    \item High leverage: $h_{ii} > \frac{2p}{n}$
+\end{itemize}
+
+\textbf{Simple LM}: For $Y = \beta_0 + \beta_1 X + \varepsilon$:
+\[
+\boxed{h_{ii} = \frac{1}{n} + \frac{(x_i - \bar{x})^2}{\sum_{j=1}^{n} (x_j - \bar{x})^2}}
+\]
+
+\subsection{Standardized Residuals \& Outliers}
+\[
+\boxed{r_i = \frac{\hat{\varepsilon}_i}{s \sqrt{1 - h_{ii}}} \sim t_{n-p}}
+\]
+where $s^2 = \frac{1}{n-p}\sum \hat{\varepsilon}_i^2$ and $p$ = number of parameters.
+
+\textbf{Outlier criterion}: $|r_i| > 2$ or $|r_i| > 3$
+
+\subsection{Influence \& Cook's Distance}
+\textbf{Influence}: measure of how much the model changes when the $i$-th observation is removed. Depends on both leverage and standardized residual under model of interest. Observations with high leverage might be influential, but not necessarily so.
+
+\textbf{Cook's Distance} measures change in $\hat{\beta}$ when $i$-th observation removed:
+\[
+\boxed{D_i = \frac{(\hat{\beta}_{(i)} - \hat{\beta})^T X^T X (\hat{\beta}_{(i)} - \hat{\beta})}{ks^2} = \frac{r_i^2}{k} \cdot \frac{h_{ii}}{1 - h_{ii}}}
+\]
+
+\textbf{Influential point}: $D_i > 1$ or $D_i > F_{k, n-k, 0.5}$
+
+\subsection{Diagnostic Plots}
+\begin{itemize}
+    \item \textbf{Residuals vs Fitted}: Check for non-linearity, unequal variance. Line should be horizontal around 0.
+    \item \textbf{Normal Q-Q Plot}: Check for normality of residuals.
+    \item \textbf{Scale-Location Plot}: Check for homoscedasticity.
+    \item \textbf{Residuals vs Leverage}: Identify influential points.
+\end{itemize}
+
+\section{Inference in NLMs}
+
+Assume $Y \sim N(X \beta, \sigma^2 I_n)$ where $\text{rank}(X) = k \leq n$ (i.e. $X^TX$ is invertible).
+
+\begin{theorem}[Distributional Properties of $\hat{\beta}$ and $s^2$]
+\textbf{Key Results:}
+\begin{enumerate}
+    \item $\hat{\beta} \sim N(\beta, \sigma^2 (X^TX)^{-1})$
+    \item $\frac{1}{\sigma^2} (\hat{\beta} - \beta)^T X^TX (\hat{\beta} - \beta) \sim \chi^2_k$
+    \item $\hat{\beta}$ and $s^2$ are independent
+    \item $\frac{n-k}{\sigma^2} s^2 \sim \chi^2_{n-k}$
+\end{enumerate}
+\end{theorem}
+
+\subsection{T-Test for Individual Coefficients}
+
+For any $\alpha \in \mathbb{R}^{k \times 1}$, we have $\alpha^T \hat{\beta} \sim N(\alpha^T \beta, \sigma^2 \alpha^T (X^TX)^{-1} \alpha)$.
+
+\textbf{T-Statistic:}
+\[
+\boxed{T = \frac{\alpha^T \hat{\beta} - \alpha^T \beta}{s \sqrt{\alpha^T (X^TX)^{-1} \alpha}} \sim t_{n-k}}
+\]
+where $s^2 = \frac{1}{n-k} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2$.
+
+\textbf{For single coefficient $\beta_j$:} Take $\alpha = (0, \ldots, 0, 1, 0, \ldots, 0)^T$ (1 at $j$-th position):
+\[
+\boxed{T_j = \frac{\hat{\beta}_j - \beta_j}{s \sqrt{d_{jj}}} \sim t_{n-k}}
+\]
+where $d_{jj} = [(X^TX)^{-1}]_{jj}$ and $s\sqrt{d_{jj}}$ is the \textbf{standard error}.
+
+\subsubsection{Hypothesis Testing for $\beta_j$}
+Test $H_0: \beta_j = 0$ vs $H_1: \beta_j \neq 0$:
+\[
+t_{obs} = \frac{\hat{\beta}_j}{s \sqrt{d_{jj}}} \sim t_{n-k}
+\]
+\textbf{p-value:}
+\[
+\boxed{
+\begin{aligned}
+p\text{-value} 
+&= \mathbb{P}(|T| > |t_{obs}|)  \\
+&= \mathbb{P}(T < -|t_{obs}|) + \mathbb{P}(T > |t_{obs}|) \\
+&= 2(1 - F_{t_{n-k}}(|t_{obs}|))
+\end{aligned}
+}
+\]
+where $F_{t_{n-k}}$ is CDF of $t_{n-k}$.
+
+\textbf{Decision:}
+\begin{itemize}
+    \item If $p \leq \alpha$: \textbf{reject} $H_0$ ($\beta_j$ is significant)
+    \item If $p > \alpha$: \textbf{do not reject} $H_0$ ($\beta_j$ is insignificant)
+\end{itemize}
+
+\textbf{Other uses of $\alpha$:}
+\begin{itemize}
+    \item $\alpha = (0,\ldots,-1,\ldots,1,\ldots,0)^T$: Test $H_0: \beta_j = \beta_i$
+    \item $\alpha^T = x_i^T$: Inference on $\mathbb{E}[Y_i | x_i^T] = x_i^T \beta$
+\end{itemize}
+
+\subsection{Confidence Intervals}
+
+\textbf{General CI for $\alpha^T \beta$:}
+\[
+\boxed{\alpha^T \hat{\beta} \pm t_{n-k, \alpha/2} \cdot s \sqrt{\alpha^T (X^TX)^{-1} \alpha}}
+\]
+where $\mathbb{P}[T > t_{n-k, \alpha/2}] = \alpha/2$.
+
+\textbf{CI for coefficient $\beta_j$:}
+\[
+\boxed{\hat{\beta}_j \pm t_{n-k, \alpha/2} \cdot s \sqrt{d_{jj}}}
+\]
+
+\textbf{CI for response expectation $\mathbb{E}[Y|X=x^T]$:}
+\[
+\boxed{x^T \hat{\beta} \pm t_{n-k, \alpha/2} \cdot s \sqrt{x^T (X^TX)^{-1} x}}
+\]
+
+\subsection{F-Test for Model Comparison}
+
+\textbf{Nested Models:} Let $M_1$ be \textbf{nested} within $M_2$ if $M_1$ is obtained from $M_2$ by imposing $q$ linear constraints $A \beta = C$ where $A \in \mathbb{R}^{q \times k}$, $C \in \mathbb{R}^{q \times 1}$.
+
+\textbf{Null Model:} $Y_i = \beta_0 + \epsilon_i$ (intercept only)
+
+\subsubsection{Constructing Constraint Matrix A}
+
+To test $H_0: A\beta = C$, construct $A$ to select coefficients:
+
+\textbf{Example 1:} Full model $Y = \beta_0 + \beta_1 X_1 + \beta_2 X_2 + \beta_3 X_3 + \epsilon$
+
+Test $H_0: \beta_2 = \beta_3 = 0$ (nested: $Y = \beta_0 + \beta_1 X_1 + \epsilon$):
+\[
+A = \begin{bmatrix} 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix}, \quad \beta = \begin{bmatrix} \beta_0 \\ \beta_1 \\ \beta_2 \\ \beta_3 \end{bmatrix}, \quad C = \begin{bmatrix} 0 \\ 0 \end{bmatrix}
+\]
+Here $q = 2$ constraints.
+
+\textbf{Example 2:} Test $H_0: \beta_1 = \beta_2$ (i.e., $\beta_1 - \beta_2 = 0$):
+\[
+A = \begin{bmatrix} 0 & 1 & -1 & 0 \end{bmatrix}, \quad C = 0
+\]
+Here $q = 1$ constraint.
+
+\textbf{Example 3:} Test all slopes zero $H_0: \beta_1 = \cdots = \beta_{k-1} = 0$:
+\[
+A = \begin{bmatrix} 0 & 1 & 0 & \cdots & 0 \\ 0 & 0 & 1 & \cdots & 0 \\ \vdots & \vdots & \vdots & \ddots & \vdots \\ 0 & 0 & 0 & \cdots & 1 \end{bmatrix}_{(k-1) \times k}, \quad C = \mathbf{0}
+\]
+Here $q = k-1$ constraints (this is the test for regression).
+
+\subsubsection{Decomposition of Sums of Squares}
+For null model nested in full model:
+\[
+\boxed{TSS = RegSS + SSE}
+\]
+\[
+\boxed{\sum_{i=1}^n (y_i - \bar{y})^2 = \sum_{i=1}^n (\hat{y}_i - \bar{y})^2 + \sum_{i=1}^n (y_i - \hat{y}_i)^2}
+\]
+where:
+\begin{itemize}
+    \item $TSS = \sum (y_i - \bar{y})^2$ : Total Sum of Squares
+    \item $RegSS = \sum (\hat{y}_i - \bar{y})^2$ : Regression SS
+    \item $SSE = RSS = \sum (y_i - \hat{y}_i)^2$ : Residual SS
+\end{itemize}
+
+\textbf{Key Properties:} (under $H_0: \beta^* = 0$)
+\[
+\frac{SSE}{\sigma^2} \sim \chi^2_{n-k}, \quad \frac{TSS}{\sigma^2} \sim \chi^2_{n-1}, \quad \frac{RegSS}{\sigma^2} \sim \chi^2_{k-1}
+\]
+and $\frac{RegSS}{\sigma^2}$ and $\frac{SSE}{\sigma^2}$ are independent.
+
+\subsubsection{F-Statistic}
+\textbf{Test for regression:} $H_0: \beta^* = 0$ vs $H_1: \beta^* \neq 0$
+\[
+\boxed{F = \frac{RegSS/(k-1)}{SSE/(n-k)} \sim F_{k-1, n-k}}
+\]
+Equivalently:
+\[
+F = \frac{(SSE_{nested} - SSE_{full})/(k-1)}{SSE_{full}/(n-k)}
+\]
+
+\textbf{p-value for F-test:}
+\[
+\boxed{p = \mathbb{P}[F_{k-1,n-k} \geq f_{obs}] = 1 - F_{F_{k-1,n-k}}(f_{obs})}
+\]
+where $f_{obs}$ is observed F-statistic and $F_{F_{k-1,n-k}}$ is CDF of $F_{k-1,n-k}$ distribution.
+
+\textbf{General Model Comparison:} For nested models $M_1 \subset M_2$ with $q$ additional parameters in $M_2$:
+\[
+\boxed{F = \frac{(D_{nested} - D_{full})/q}{D_{full}/(n-k)} \sim F_{q, n-k}}
+\]
+where $D_{nested}$ and $D_{full}$ are the deviance (or SSE) of the respective models.
+
+\textbf{Decision:} Reject $H_0$ if $p < \alpha$.
+
+\subsection{ANOVA Table}
+\begin{center}
+\scriptsize
+\begin{tabular}{lcccc}
+\hline
+Source & SS & df & MS & F \\
+\hline
+Regression & $RegSS$ & $k-1$ & $\frac{RegSS}{k-1}$ & $\frac{MS_{Reg}}{MS_{Res}}$ \\
+Residual & $SSE$ & $n-k$ & $\frac{SSE}{n-k}$ & \\
+Total & $TSS$ & $n-1$ & & \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Coefficient of Determination ($R^2$)}
+\[
+\boxed{R^2 = \frac{RegSS}{TSS} = 1 - \frac{SSE}{TSS}}
+\]
+\textbf{Properties:}
+\begin{itemize}
+    \item $0 \leq R^2 \leq 1$
+    \item Measures proportion of variance explained by model
+    \item Higher $R^2$ indicates better fit
+    \item Always increases when adding predictors
+\end{itemize}
+
+\textbf{Adjusted $R^2$:} Penalizes for number of parameters
+\[
+\boxed{R^2_{adj} = 1 - \frac{SSE/(n-k)}{TSS/(n-1)}}
+\]
+
+\subsection{AIC}
+Lower AIC indicates better model (balance fit and complexity):
+\[
+AIC = - 2 \ell(\hat{\beta}, \hat{\sigma}^2) + 2k
+\]
+
+%%%%%%%%%%%%%%%% CHAP 8 : GLMS %%%%%%%%%%%%%%%%
+\section{Generalized Linear Models (GLMs)}
+
+% \begin{center}
+%     \includegraphics[width=0.8\columnwidth]{images/chap7_glms.png}
+% \end{center}
+
+\begin{enumerate}[label=\arabic*.]
+	\item \textbf{Random}: Response variable $Y_i \sim EDM(\mu_i, \phi_i)$
+	\[
+	\boxed{f_Y(y|\theta,\phi) = a(y,\phi) \exp\left(\frac{y\theta - b(\theta)}{\phi}\right)}
+	\]
+	where 
+	\begin{itemize}
+		\item $\theta$ is the canonical parameter.
+		\item $\phi$ is the dispersion parameter, may be free or fixed.
+		\item $b(\theta)$ is the cumulant function.
+		\item $a(y, \phi)$ is a normalizing function. Ensures density sums to 1. ($\int f_Y(y|\theta,\phi) dy = 1$ or $\sum_{y \in S} f(y; \theta, \phi) = 1$)
+ 	\end{itemize}
+	\item \textbf{Systematic}: Mean response variable $\mu$ related to linear predictor $\eta = X\beta$ via a \textbf{canonical link function} $g$:
+	\[
+	\boxed{g(\mu) = \eta = X\beta = \beta_0 + \sum_{j=1}^{p} \beta_j X_j}
+	\]
+\end{enumerate}
+
+\subsection{Exponential Distribution Models}
+
+\subsubsection{Weighted EDMs}
+Let $Y_i \sim EDM(\mu_i, \phi/w_i)$ with the same canonical parameter $\theta$ but different dispersion parameters $\phi_i$. \textbf{Weighted EDM} has density
+\[
+f(y_i|\theta,\phi) = a(y_i, \phi/w_i) \exp\left(\frac{w_i(y_i \theta - b(\theta))}{\phi}\right).
+\]
+% For fixed $\phi$, the log-likelihood function is
+% \begin{multline*}
+% \log \left( L(\theta,\phi|y) \right) = \sum_{i=1}^{n} \log a(y_i, \phi/w_i) \\
+% + \frac{1}{\phi} \sum_{i=1}^{n} w_i (y_i \theta - b(\theta))
+% \end{multline*}
+
+\subsubsection{MGF and Cumulant Function \texorpdfstring{$b$}{b}}
+% The canonical form of an EDM is
+% \[
+% f(y|\theta,\phi) = a(y,\phi) \exp\left(\frac{y\theta - b(\theta)}{\phi}\right).
+% \]
+
+For an EDM the \textbf{MGF} is given by
+\[
+\begin{aligned}
+M_Y(t) &= \mathbb{E}[e^{ty}] \\
+&= \int e^{ty} f(y|\theta,\phi) dy \\ 
+&= \exp\left(\frac{b(\theta + \phi t) - b(\theta)}{\phi}\right)
+\end{aligned}
+\]
+where $t = \theta + \phi t$. The \textbf{CGF} is
+\[
+K_Y(t) = \log M_Y(t) = \frac{b(\theta + \phi t) - b(\theta)}{\phi}.
+\]
+To obtain the cumulant functions $b$, we differentiate the CGF w.r.t. $t$:
+\[
+K_Y'(t) = \frac{d K}{dt} = b'(\theta + \phi t)
+\]
+\[K_Y''(t) = \frac{d^2 K}{dt^2} = \phi b''(\theta + \phi t)\]
+In general, the $r$-th cumulant is given by
+\[
+K_Y^{(r)}(t) = \frac{d^r K}{dt^r} = \phi^{r-1} b^{(r)}(\theta + \phi t)
+\]
+
+And hence, the mean and variance of $Y$ are
+\[
+\boxed{\mathbb{E}[Y | \phi, \theta] = K_Y'(0) = b'(\theta) = \mu}
+\]
+
+\[
+\boxed{\mathrm{Var}(Y | \phi, \theta) = K_Y''(0) = \phi b''(\theta)}
+\]
+
+% \textit{Proof}: In Notes/Textbook. Obtain MGF of EDM, let $\theta' = \theta + \phi t$ and use the fact that $\int p(y|\theta',\phi) dy = 1$ for all $\theta'$ to get the MGF expression. 
+
+\subsubsection{Canonical Link Function}
+% Let $\mu = \mathbb{E}[Y|\theta,\phi] = b'(\theta)$. The canonical link function is defined as
+% \[
+% \frac{d\mu}{d\theta} = b''(\theta) = \frac{\mathrm{Var}(Y|\phi,\theta)}{\phi} > 0
+% \]
+% which indicates the $\mu$ is an increasing function of $\theta$ (and vice versa), therefore there exists an invertible function $g$ such that
+\[
+g(\mu) = \theta.
+\]
+which is the \textbf{canonical link function}. We can also derive it from the mean parameter $\mu = b'(\theta)$ by inverting to get $\theta = (b')^{-1}(\mu) = g(\mu)$.
+
+\subsubsection{Mean, Variance and Variance Function}
+% Since $\mu = b'(\theta)$ and $\mathrm{Var}(Y|\phi,\theta) = \phi b''(\theta)$, we can express the variance as a function of the mean:
+\[
+\mathrm{Var}(Y|\phi,\mu) = \phi b''(\theta) = \phi \frac{d\mu}{d\theta} = \phi V(\mu)
+\]
+where $V(\mu)$ is called the \textbf{variance function} of the EDM.
+\[
+\boxed{\frac{d\mu}{d\theta} = V(\mu)}
+\]
+
+\[
+\boxed{b(\theta(\mu)) = \int \frac{\mu}{V(\mu)} d\mu}
+\]
+
+% The canonical parameter $\theta$ and the cumulant function $b$ can be derived from the variance function $V(\mu)$ using the above lemmas.
+
+% \begin{example}
+% 	\textbf{Normal Distribution}
+% 	Given we know the variance function for the normal distribution is
+% 	\[
+% 	V(\mu) = 1
+% 	\]
+% 	We can then derive the following:
+% 	\[
+% 	\theta(\mu) = \int \frac{1}{V(\mu)} d\mu = \mu
+% 	\]
+% 	\[
+% 	b(\theta(\mu)) = \int \frac{\mu}{V(\mu)} d\mu = \frac{\mu^2}{2}
+% 	\]
+% \end{example}
+
+% \textbf{Exercises (TO BE DONE)}: Derive $\theta$ and $b$ for \textbf{Gamma} and \textbf{Poisson} distributions given their variance functions.
+
+% \textbf{Exercise (TO BE DONE)}: Express Binomial, Poisson, Normal, Gamma and Inverse Gaussian distributions in EDM form.
+
+\subsection{Unit and Total Deviance of EDMs}
+\subsubsection{Unit Deviance}
+% We can rewrite the density function of an EDM in terms of $\mu, \phi$ instead of $\theta, \phi$ by subsituting:
+\[
+t(y,\mu) = \theta y - b(\theta)
+\]
+for some function $t$. The density becomes
+\[
+f(y|\mu,\phi) = a^*(y,\phi) \exp\left(\frac{d(y,\mu)}{\phi}\right)
+\]
+where $a^*(y,\phi) = a(y,\phi) \exp\left(\frac{t(y,y)}{\phi}\right)$ and \textbf{unit deviance} of the EDM is
+\[
+\boxed{d(y,\mu) = 2 \left[ t(y,y) - t(y,\mu) \right]}
+\]
+which measures the discrepancy between observed value $y$ and expected value $\mu$.
+
+% \textit{Proof}: (TO BE DONE) In Notes/Textbook.
+\textit{Example}: For normal distribution, substitute cumulant function $b(\theta) = \frac{\theta^2}{2}$ and canonical link $\theta = \mu$ into the unit deviance formula.
+
+\textbf{Unit Deviance on the Boundary}
+If the parameter space for $\mu$ is bounded and $y$ lies on the boundary of possible values of $\mu$, then it is possible $t(y,y)$ is not defined. In this case, we define the unit deviance as
+\begin{enumerate}
+    \item \textbf{Bounded Below}
+    \[
+    d(y,\mu) = 2 \lim_{\epsilon \to 0^+} [t(y,y + \epsilon) - t(y,\mu')] \quad \epsilon > 0
+    \]
+    \item \textbf{Bounded Above}
+    \[
+    d(y,\mu) = 2 \lim_{\epsilon \to 0^+} [t(y,y - \epsilon) - t(y,\mu')] \quad \epsilon > 0
+    \]
+\end{enumerate}
+
+\textit{Exercise}: For Poisson distribution, the parameter space for $\mu$ is $\mu > 0$. If $y = 0$, then $t(0,0)$ is not defined. \textbf{Binomial} (undefined at $y=0$ and $y=1$), \textbf{Gamma} (undefined at $y=0$), \textbf{Inverse Gaussian} (undefined at $y=0$).
+
+\subsubsection{Total and Scaled Deviance}
+The \textbf{total deviance} measures the discrepancy between observed values $y_i$ and expected values $\mu_i$ across all observations:
+\[
+\boxed{D(y,\mu) = \sum_{i=1}^{n} w_i d(y_i, \mu_i)}
+\]
+where $d(y_i, \mu_i)$ is the unit deviance for observation $i$. The \textbf{scaled deviance} measures the discrepancy relative to the dispersion parameter $\phi$:
+\[
+\boxed{D^{*}(y,\mu) = \frac{D(y,\mu)}{\phi} = \frac{1}{\phi} \sum_{i=1}^{n} w_i d(y_i, \mu_i)}
+\]
+
+\textbf{The smaller the deviance the better the fit. Hence the total deviance measures relative
+goodness-of-fit of the model.}
+
+\textit{Exercise}: Binomial unit deviance ($y=k/n, y=0, y=1$), Poisson unit deviance ($y=0$), Gamma unit deviance ($y=0$), Inverse Gaussian unit deviance ($y=0$).
+
+\subsection{Diagnostics for GLMs}
+% GLMs do not have closed-form solutions for MLEs. Instead, iterative methods are used.
+
+\subsubsection{MLEs for \texorpdfstring{$\beta$}{beta}}
+The likelihood of the dispersion model is
+\[
+\begin{aligned}
+L(\beta,\phi|x, y) &= \prod_{i=1}^{n} a(y_i, \phi/w_i) \exp\left(\frac{w_i (y_i \theta_i - b(\theta_i))}{\phi}\right) \\
+&= \left( \prod_{i=1}^{n} a(y_i, \phi/w_i) \right) \\ & \exp\left( - \frac{1}{2\phi} \sum_{i=1}^{n} w_i d(y_i, \mu_i) \right)
+\end{aligned}
+\]
+where $\mu_i = g^{-1} (x_i^T \boldsymbol{\beta})$.
+
+The MLE for $\beta$ is equivalent to minimizing the total deviance $D(y, \mu) = \sum_{i=1}^{n} w_i d(y_i, \mu_i)$. The total deviance at MLEs is called \textbf{residual deviance}:
+\[
+\boxed{D(y, \hat{\mu}) = \sum_{i=1}^{n} w_i d(y_i, \hat{\mu}_i)}
+\]
+where $\hat{\mu}_i = g^{-1} (x_i^T \hat{\beta})$. The \textbf{scaled residual deviance} is
+\[
+\boxed{D^{*}(y, \hat{\mu}) = \frac{D(y, \hat{\mu})}{\hat{\phi}} = \frac{1}{\hat{\phi}} \sum_{i=1}^{n} w_i d(y_i, \hat{\mu}_i)}
+\]
+which can only be calculated once $\phi$ is estimated. This is similar to SSE in linear models.
+
+\subsubsection{Pearson Residuals}
+The most useful diagnostics \textbf{Pearson residuals}, which measure the standardized difference between observed and fitted values:
+\[
+\boxed{r_i = \frac{y_i - \hat{\mu}_i}{\sqrt{V(\hat{\mu}_i)}}, \quad i = 1, \ldots, n.}
+\]
+where $V(\hat{\mu}_i)$ is the variance function evaluated at $\hat{\mu}_i$. For continuous distributions and large number of observations, the Pearson residuals approximately follow a standard normal distribution $r_i \sim (0, \phi)$. They are equivalent to residuals in linear models when the response is normally distributed.
+
+\subsubsection{MLE for \texorpdfstring{$\phi$}{phi}}
+Total deviance is independent of $\phi$, so $\beta$ can be estimated without knowing $\phi$. Once $\hat{\beta}$ is estimated, we can estimate $\phi$ by finding the MLE of $\phi$ given $\hat{\beta}$:
+\[
+\boxed{
+\begin{aligned}
+\hat{\phi} &= \frac{1}{n - k} \sum_{i=1}^{n} w_i r_i^2  \\ 
+&= \frac{1}{n - k} \sum_{i=1}^{n} w_i \frac{(y_i - \hat{\mu}_i)^2}{V(\hat{\mu}_i)}
+\end{aligned}
+}
+\]
+where $k$ is the number of parameters in $\beta$. The statistic $\hat{\phi}$ is called the \textbf{Pearson estimator} of $\phi$. It can be shown asymptotically that 
+\[
+\boxed{\frac{(n - k) \hat{\phi}}{\phi} \sim \chi^2_{n - k}}
+\]
+
+\subsubsection{Analysis of Deviance}
+Let Model A be nested within Model B (i.e., Model A is a special case of Model B with fewer parameters) which have the same properties:
+\begin{itemize}
+	\item Same EDM family
+	\item Same link function $g$
+	\item Common dispersion parameter $\phi$ space. If $\phi$ is free, both models have the same $\phi$.
+\end{itemize}
+
+The Analaysis of Deviance tests the null hypothesis $H_0 : \beta_{k_A + 1} = \cdots = \beta_{k_B} = 0$, where the additional coefficients are equal to zero in Model B.
+
+\textbf{Fixed $\phi$ - e.g. $\phi=1$ for Poisson and Binomial}
+As $n \to \infty$, the difference in scaled deviances between Model A and Model B follows a chi-squared distribution:
+\[
+\boxed{\Delta = \frac{D(\mathbf{Y}, \hat{\mu}_A) - D(\mathbf{Y}, \hat{\mu}_B)}{\phi} \sim \chi^2_{k_B - k_A}}
+\]
+where $k_A$ and $k_B$ are the number of parameters in Models A and B, respectively. The p-value to test 
+\[
+\boxed{\mathbb{P}(\Delta \geq \Delta_{obs}) = 1 - F_{\chi^2_{k_B - k_A}}(\Delta_{obs})}
+\]
+where $\Delta_{obs}$ is the difference in the residual deviances of the two models and $F_{\chi^2_{k_B - k_A}}$ is the CDF of the chi-squared distribution with $k_B - k_A$ degrees of freedom.
+
+\textbf{Free $\phi$ - e.g. Gamma and Normal}
+As $n \to \infty$, the difference in residual deviances between Model A and Model B follows a scaled F-distribution:
+\[
+\boxed{\Delta = \frac{D(\mathbf{Y}, \hat{\mu}_A) - D(\mathbf{Y}, \hat{\mu}_B)}{\hat{\phi}_B} \sim (k_B - k_A) F_{k_B - k_A, n - k_B}}
+\]
+Since $\hat{\phi}_B$ is used to scale the deviance difference as it is a valid estimator for both models. The p-value to test is
+\[
+\boxed{\mathbb{P}(\Delta \geq \Delta_{obs}) = 1 - F_{F_{k_B - k_A, n - k_B}} \left( \frac{\Delta_{obs}}{k_B - k_A} \right)}
+\]
+where $F_{F_{k_B - k_A, n - k_B}}$ is the CDF of the F-distribution with $k_B - k_A$ and $n - k_B$ degrees of freedom.
+
+\subsubsection{AIC}
+\[
+\boxed{\mathrm{AIC} = - 2 \log L(\hat{\beta}, \hat{\phi} | y) + 2k}
+\]
+where $k$ is the number of parameters in the model, and $L(\hat{\beta}, \hat{\phi} | y)$ is the maximized likelihood of the model given
+
+\subsection{Examples of EDMs}
+
+\subsubsection{Gamma Distribution}
+The gamma distribution $Y \sim \mathrm{Gamma}(\alpha, \beta)$ has density function
+\[
+f_Y(y|\alpha,\beta) = \frac{y^{\alpha - 1} e^{-y/\beta}}{\beta^{\alpha} \Gamma(\alpha)}, \quad y > 0.
+\]
+Given the mean $\mu = \frac{\alpha}{\beta}$ and variance $\mathrm{Var}(Y) = \frac{\alpha}{\beta^2}$, we can express the gamma distribution in EDM form with canonical parameter $\theta = -\frac{1}{\mu}$, dispersion parameter $\phi = \frac{1}{\alpha}$, and cumulant function $b(\theta) = -\log(-\theta)$.
+
+The EDM form is:
+\[
+f_Y(y|\theta,\phi) = \left(\frac{1}{\phi \mu}\right)^{\frac{1}{\phi}} \exp\left(\frac{y}{\phi \mu}\right) \frac{1}{\Gamma(1/\phi)}, \quad y > 0
+\]
+Obtain 
+\begin{itemize}
+	\item $\mu = b'(\theta) = -\frac{1}{\theta}$
+	\item $\mathrm{Var}(Y|\phi,\theta) = \phi b''(\theta) = \phi \frac{1}{\theta^2} = \phi \mu^2$
+	\item $g(\mu) = (b')^{-1}(\mu) = -\frac{1}{\mu}$
+\end{itemize}
+
+\vspace{0.2cm}
+\noindent
+\small
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Link} & $g(\mu)=\eta$ & $\mu=g^{-1}(\eta)$ & $\mu$ \\
+\hline
+Identity & $\mu = \eta$ & $\mu = \eta$ & $(-\infty, \infty)$ \\
+Log & $\ln(\mu) = \eta$ & $e^{\eta}$ & $(0, \infty)$ \\
+Logit & $\ln(\frac{\mu}{1-\mu})$ & $\frac{e^{\eta}}{1+e^{\eta}}$ & $(0, 1)$ \\
+Probit & $\Phi^{-1}(\mu) = \eta$ & $\Phi(\eta)$ & $(0, 1)$ \\
+Inverse & $\frac{1}{\mu}$ & $\frac{1}{\eta}$ & $(0, \infty)$ \\
+Inv. Sq. & $\frac{1}{\mu^2}$ & $\frac{1}{\sqrt{\eta}}$ & $(0, \infty)$ \\
+\hline
+\end{tabular}
+
+\vspace{0.3cm}
+\noindent
+\textbf{EDM Properties}
+
+\vspace{0.1cm}
+\noindent
+\scriptsize
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{EDM} & \textbf{$\theta$} & \textbf{$b(\theta)$} & \textbf{$V(\mu)$} \\
+\hline
+Normal & $\mu$ & $\frac{\theta^2}{2}$ & $1$ \\
+\hline
+Poisson & $\ln(\mu)$ & $e^{\theta}$ & $\mu$ \\
+\hline
+Binomial & $\ln(\frac{\mu}{1-\mu})$ & $\ln(1+e^{\theta})$ & $\mu(1-\mu)$ \\
+\hline
+Scaled Binomial & $\ln(\frac{\mu}{1-\mu})$ & $\ln(1+e^{\theta})$ & $\phi\mu(1-\mu)$ \\
+\hline
+Neg. Binomial & $\ln(\frac{\mu}{\mu+k})$ & $-k\ln(1-e^{\theta})$ & $\mu + \frac{\mu^2}{k}$ \\
+\hline
+Gamma & $-\frac{1}{\mu}$ & $-\ln(-\theta)$ & $\mu^2$ \\
+\hline
+Inv. Gaussian & $-\frac{1}{2\mu^2}$ & $-\sqrt{-2\theta}$ & $\mu^3$ \\
+\hline
+\end{tabular}
+
+\vspace{0.3cm}
+\noindent
+\textbf{EDM-Link Combinations}
+
+\vspace{0.1cm}
+\noindent
+\scriptsize
+\begin{tabular}{|l|l|}
+\hline
+\textbf{EDM} & \textbf{Compatible Link Functions with $\theta$} \\
+\hline
+\textbf{Normal} & \begin{minipage}[t]{0.65\linewidth}
+\vspace{0.05cm}
+\begin{itemize}[leftmargin=*, itemsep=0pt, topsep=0pt]
+    \item Identity (canonical): $\theta = \mu$
+    \item Log: $\theta = e^{\eta}$
+\end{itemize}
+\vspace{0.05cm}
+\end{minipage} \\
+\hline
+\textbf{Poisson} & \begin{minipage}[t]{0.65\linewidth}
+\vspace{0.05cm}
+\begin{itemize}[leftmargin=*, itemsep=0pt, topsep=0pt]
+    \item Log (canonical): $\theta = \ln(\mu)$
+    \item Identity: $\theta = \mu$
+\end{itemize}
+\vspace{0.05cm}
+\end{minipage} \\
+\hline
+\textbf{Binomial} & \begin{minipage}[t]{0.65\linewidth}
+\vspace{0.05cm}
+\begin{itemize}[leftmargin=*, itemsep=0pt, topsep=0pt]
+    \item Logit (canonical): $\theta = \ln(\frac{\mu}{1-\mu})$
+    \item Probit: $\theta = \Phi^{-1}(\mu)$
+    \item Identity: $\theta = \mu$
+\end{itemize}
+\vspace{0.05cm}
+\end{minipage} \\
+\hline
+\textbf{Gamma} & \begin{minipage}[t]{0.65\linewidth}
+\vspace{0.05cm}
+\begin{itemize}[leftmargin=*, itemsep=0pt, topsep=0pt]
+    \item Inverse (canonical): $\theta = -\frac{1}{\mu}$
+    \item Log: $\theta = \ln(\mu)$
+    \item Identity: $\theta = \mu$
+\end{itemize}
+\vspace{0.05cm}
+\end{minipage} \\
+\hline
+\textbf{Inv. Gaussian} & \begin{minipage}[t]{0.65\linewidth}
+\vspace{0.05cm}
+\begin{itemize}[leftmargin=*, itemsep=0pt, topsep=0pt]
+    \item Inv. Sq. (canonical): $\theta = -\frac{1}{2\mu^2}$
+    \item Inverse: $\theta = -\frac{1}{\mu}$
+    \item Log: $\theta = \ln(\mu)$
+\end{itemize}
+\vspace{0.05cm}
+\end{minipage} \\
+\hline
+\end{tabular}
+
+\vspace{0.3cm}
+\noindent
+\textbf{EDM Selection Guide}
+
+\vspace{0.1cm}
+\noindent
+\scriptsize
+\begin{itemize}[leftmargin=*, itemsep=0pt]
+    \item \textbf{Continuous} ($\mathbb{R}$): Normal + Identity link (e.g., height, temperature)
+    \item \textbf{Count} ($\mathbb{N}_0$): Poisson + Log link (e.g., \# events, arrivals)
+    \item \textbf{Count, overdispersed}: Neg. Binomial + Log link (e.g., disease cases)
+    \item \textbf{Proportion} $(0,1)$: Binomial + Logit/Probit link (e.g., success rate, probability)
+    \item \textbf{Proportion, overdispersed}: Scaled Binomial + Logit link (e.g., survey data)
+    \item \textbf{Positive, right-skewed}: Gamma + Log/Inverse link (e.g., waiting time, income)
+    \item \textbf{Positive, high variance}: Inv. Gaussian + Inv. Sq. link (e.g., extreme values)
+\end{itemize}
+
+\section{Extra Materials}
+
+\subsection{Transformation of Variables and Distributions}
+
+\textbf{One-to-One Transformation (Univariate)}
+
+Let $X$ be a continuous random variable with PDF $f_X(x)$ and CDF $F_X(x)$. Let $Y = g(X)$ where $g$ is a one-to-one (monotonic) function with inverse $X = g^{-1}(Y) = h(Y)$.
+
+\textbf{Transformation Formula:}
+\[
+\boxed{f_Y(y) = f_X(h(y)) \left| \frac{dh}{dy} \right| = f_X(g^{-1}(y)) \left| \frac{d g^{-1}(y)}{dy} \right|}
+\]
+
+where $\left| \frac{dh}{dy} \right|$ is the absolute value of the Jacobian (derivative of the inverse).
+
+\textbf{CDF Method (General Method):}
+\begin{enumerate}[leftmargin=*, itemsep=0pt]
+    \item Find CDF: $F_Y(y) = \mathbb{P}(Y \leq y) = \mathbb{P}(g(X) \leq y)$
+    \item Solve for $X$: $F_Y(y) = \mathbb{P}(X \leq g^{-1}(y))$ or $\mathbb{P}(X \geq g^{-1}(y))$ depending on whether $g$ is increasing or decreasing
+    \item Express in terms of $F_X$: $F_Y(y) = F_X(g^{-1}(y))$ or $1 - F_X(g^{-1}(y))$
+    \item Differentiate to get PDF: $f_Y(y) = \frac{d F_Y(y)}{dy}$
+\end{enumerate}
+
+\textbf{Example 1: Linear Transformation}
+
+Let $Y = aX + b$ where $a > 0$. Then $X = \frac{Y-b}{a} = h(Y)$ and $\frac{dh}{dy} = \frac{1}{a}$.
+\[
+f_Y(y) = f_X\left(\frac{y-b}{a}\right) \cdot \frac{1}{a}
+\]
+
+If $X \sim N(\mu, \sigma^2)$, then $Y = aX + b \sim N(a\mu + b, a^2\sigma^2)$.
+
+\textbf{Example 2: Exponential Transformation}
+
+Let $X \sim \mathrm{Exp}(\lambda)$ with $f_X(x) = \lambda e^{-\lambda x}$ for $x > 0$. Let $Y = X^2$.
+
+Using CDF method:
+\[
+F_Y(y) = \mathbb{P}(Y \leq y) = \mathbb{P}(X^2 \leq y) = \mathbb{P}(X \leq \sqrt{y}) = 1 - e^{-\lambda \sqrt{y}}
+\]
+
+Differentiating:
+\[
+f_Y(y) = \frac{\lambda e^{-\lambda \sqrt{y}}}{2\sqrt{y}}, \quad y > 0
+\]
+
+\textbf{Multivariate Transformation}
+
+For $n$ variables, let $\mathbf{Y} = g(\mathbf{X})$ where $\mathbf{X} = (X_1, \ldots, X_n)$ and $\mathbf{Y} = (Y_1, \ldots, Y_n)$.
+
+\[
+\boxed{f_{\mathbf{Y}}(\mathbf{y}) = f_{\mathbf{X}}(h(\mathbf{y})) \left| J \right|}
+\]
+
+where $J$ is the Jacobian determinant:
+\[
+J = \det\left(\frac{\partial h_i}{\partial y_j}\right) = \det\left[\begin{matrix}
+\frac{\partial x_1}{\partial y_1} & \cdots & \frac{\partial x_1}{\partial y_n} \\
+\vdots & \ddots & \vdots \\
+\frac{\partial x_n}{\partial y_1} & \cdots & \frac{\partial x_n}{\partial y_n}
+\end{matrix}\right]
+\]
+
+\textbf{Example: Bivariate Transformation}
+
+Let $(X_1, X_2)$ be independent with joint PDF $f_{X_1,X_2}(x_1,x_2) = f_{X_1}(x_1)f_{X_2}(x_2)$. Define:
+\[
+Y_1 = X_1 + X_2, \quad Y_2 = X_1 - X_2
+\]
+
+Inverse: $X_1 = \frac{Y_1 + Y_2}{2}, \quad X_2 = \frac{Y_1 - Y_2}{2}$
+
+Jacobian:
+\[
+J = \det\begin{bmatrix} 1/2 & 1/2 \\ 1/2 & -1/2 \end{bmatrix} = -\frac{1}{2}
+\]
+
+Therefore:
+\[
+f_{Y_1,Y_2}(y_1,y_2) = f_{X_1}\left(\frac{y_1+y_2}{2}\right) f_{X_2}\left(\frac{y_1-y_2}{2}\right) \cdot \frac{1}{2}
+\]
+
+\textbf{Convolution Formula (Sum of Independent RVs)}
+
+If $X$ and $Y$ are independent, then $Z = X + Y$ has PDF:
+\[
+\boxed{f_Z(z) = \int_{-\infty}^{\infty} f_X(x) f_Y(z-x) dx = (f_X * f_Y)(z)}
+\]
+
+\textbf{Qs 1,2}: Transformation of variables and distributions, moment generating functions, sampling
+distributions, properties of point estimators, the Weak Law of Large Numbers, confidence intervals and how to compute them for the main distributions, MLEs and their asymptotic
+properties, sufficient statistics and the factorisation theorem, Cram\'er-Rao inequality, hypothesis testing, type I and II errors, Neyman-Pearson Lemma, UMP tests, simple and generalised
+likelihood ratio tests, Wilks’ Theorem.
+
+\textbf{Q3}: main assumptions of normal linear models, design matrix, normal equations, MLE and
+unbiased estimators for $\beta$ and $\sigma^2$, residuals and fitted values, reparameterisation of linear models, categorical variables, significance of coefficient of determination, significance of ResidSS,
+RegrSS, TotalSS.
+
+\textbf{Q4}: terms in EDM, variance function and reconstruction of EDM from it, unit deviance.
+
+\textbf{Qs 3,4}: interpretation of coefficients, interpretation of diagnostics, residual sum of squares/residual
+deviance, degrees of freedom in ANOVA, interpretation of R output (from summary(model) and
+anova(model1, model2)), AIC
+
+\end{multicols*}
+
+\begin{multicols*}{2}
+% \begin{center}
+\includegraphics[width=1\columnwidth]{images/chap5_anova.png}
+\includegraphics[width=1\columnwidth]{images/anodeva.png}
+% \includegraphics[width=1\columnwidth]{images/chap7_EDMs.png}
+% \end{center}
+\includegraphics[width=1\columnwidth]{images/chap7_glmvslmRoutput.png}
+
+\end{multicols*}
+\end{document}

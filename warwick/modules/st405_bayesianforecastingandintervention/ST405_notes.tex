@@ -1,0 +1,580 @@
+\documentclass[10pt,landscape,a4paper]{article}
+\usepackage[landscape, top=0.7in, bottom=0.7in, left=0.3in, right=0.2in, footskip=0.2in]{geometry}
+\usepackage{multicol}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{parskip}
+
+% Compact spacing
+\setlength{\columnsep}{1cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+
+% Compact sections
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\small\bfseries}{\thesubsubsection}{1em}{}
+\titlespacing*{\section}{0pt}{1em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.3em}
+\titlespacing*{\subsubsection}{0pt}{0.5em}{0.2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE \textbf{ST405 Bayesian Forecasting and Intervention}}
+\end{center}
+
+\begin{multicols}{2}
+
+\section*{Overview}
+
+\textbf{Context}
+\begin{itemize}[noitemsep,topsep=0pt]
+    \item Goal: Sequential learning for time series
+    \item History: From batch (retrospective) to sequential (online, streaming)
+    \item Example: Space race and the Kalman filter
+\end{itemize}
+
+\textbf{Why Bayesian?} Natural framework to update beliefs $p_t \to p_{t+1}$ as data arrives.
+
+\textbf{Learning Outcomes}
+\begin{enumerate}[noitemsep,topsep=0pt]
+    \item Build a Dynamic Linear Model (DLM)
+    \item Estimate the state of a dynamic model
+    \item Infer parameters of a dynamic model
+    \item Accommodate new/external information (intervention)
+    \item Forecast based on a dynamic model
+\end{enumerate}
+
+\textbf{Syllabus}
+\begin{enumerate}[noitemsep,topsep=0pt]
+    \item Bayesian Analysis (6 lectures)
+    \item Dynamic Linear Models (6 lectures)
+    \item Classifying and Building DLMs (6 lectures)
+    \item Intervention (3 lectures)
+    \item Time Series (6 lectures)
+    \item Non-linearity \& Monte Carlo (3 lectures, ST405 only)
+\end{enumerate}
+
+\textbf{References}
+\begin{enumerate}[noitemsep,topsep=0pt]
+    \item West, Harrison, and Migon (2006). \textit{Bayesian Forecasting and Dynamic Models}. 2nd Ed. Springer.
+    \item S\"arkk\"a (2013). \textit{Bayesian Filtering and Smoothing}. Cambridge University Press.
+\end{enumerate}
+
+\section{Introduction to Bayesian Forecasting}
+
+\subsection{Background}
+
+\textbf{Joint Distribution:}
+\[p(y, \theta) = p(y|\theta)p(\theta) = p(\theta|y)p(y)\]
+
+\begin{theorem}[Bayes' Rule]
+\[p(\theta|y) = \frac{p(y|\theta)p(\theta)}{p(y)} \propto p(y|\theta)p(\theta)\]
+where $p(y) = \int p(y|\theta)p(\theta)d\theta$ is the marginal likelihood (evidence).
+\end{theorem}
+
+\textbf{Law of Total Variance:}
+\[\text{Var}(\theta) = E[\text{Var}(\theta|y)] + \text{Var}(E[\theta|y])\]
+Since $\text{Var}(E[\theta|y]) \geq 0$, expected posterior uncertainty $\leq$ prior uncertainty. Proof is stated \href{https://statproofbook.github.io/P/var-tot.html}{here}.
+
+\textbf{Summarizing information of a posterior:}
+
+Maximum A Posteriori (MAP) estimate
+
+\[
+\hat{\theta}_{\text{MAP}} = \arg\max_{\theta} p(\theta|y) = \arg\max_{\theta} p(y|\theta)p(\theta)
+\]
+
+Highest Posterior Density region
+
+\[
+\int_{B} p(\theta | y) d \theta = 1 - \alpha
+\]
+
+\textbf{Conditional Independence (of a prediction):} It is common to assume that $y$ and $y'$ are conditionally independent given any value of $\theta$, defined as:
+
+\[p(y, y'|\theta) = p(y|\theta)p(y'|\theta)\]
+
+We can then get the posterior 
+\begin{equation}
+p(\theta | y, y') \propto p(y, y'|\theta)p(\theta) = p(y|\theta)p(y'|\theta)p(\theta)
+\end{equation}
+
+\textbf{Sequential Updating:} For observations $y_{1:n}$:
+
+\[
+p(y_{1:n}|\theta) = \prod_{i=1}^{n} p(y_i|\theta)
+\]
+
+\[p(\theta | y_{1:n}) = \frac{\prod_{k=1}^n p(y_k |\theta) p(\theta)}{p(y_{1:n})}\]
+
+where $p(y_{1:n}) = \int \prod_{k=1}^n p(y_k |\theta) p(\theta) d\theta$.
+
+\textbf{Tower Property (Law of Iterated Expectation):}
+\[p(y | \theta) = \int p(y | z, \theta)p(z | \theta) dz, \quad E[Y | X] = E[E[Y | X, Z] | X]\]
+
+With conditional independence $Y \perp X | Z$:
+\[p(y | \theta) = \int p(y | z)p(z | \theta) dz, \quad E[Y | X] = E[E[Y | Z] | X]\]
+
+\subsection{Conjugate Priors}
+
+\textbf{Key Discrete Distributions:}
+
+\begin{center}
+\large
+\begin{tabular}{p{2.5cm}p{1.5cm}p{4cm}p{1cm}p{2cm}}
+\toprule
+Distribution & Support & PMF & $E[X]$ & $\text{Var}(X)$ \\
+\midrule
+Bernoulli$(p)$ \newline $p \in [0,1]$ & $\{0,1\}$ & $p^x(1-p)^{1-x}$ & $p$ & $p(1-p)$ \\
+\midrule
+Binomial$(n,p)$ \newline $n \in \mathbb{N}, p \in [0,1]$ & $\{0,\ldots,n\}$ & $\binom{n}{x}p^x(1-p)^{n-x}$ & $np$ & $np(1-p)$ \\
+\midrule
+Poisson$(\lambda)$ \newline $\lambda > 0$ & $\mathbb{N}_0$ & $\frac{\lambda^x}{x!}e^{-\lambda}$ & $\lambda$ & $\lambda$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Key Continuous Distributions:}
+
+\begin{center}
+\large
+\begin{tabular}{p{2.5cm}p{1.2cm}p{4cm}p{1cm}p{2cm}}
+\toprule
+Distribution & Support & PDF & $E[X]$ & $\text{Var}(X)$ \\
+\midrule
+Beta$(a,b)$ \newline $a, b > 0$ & $(0,1)$ & $\frac{\Gamma(a+b)}{\Gamma(a)\Gamma(b)}x^{a-1}(1-x)^{b-1}$ & $\frac{a}{a+b}$ & $\frac{ab}{(a+b)^2(a+b+1)}$ \\
+\midrule
+Normal$(\mu,\sigma^2)$ \newline $\mu \in \mathbb{R}, \sigma^2 > 0$ & $\mathbb{R}$ & $\frac{1}{\sqrt{2\pi\sigma^2}}\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)$ & $\mu$ & $\sigma^2$ \\
+\midrule
+Gamma$(\alpha,\beta)$ \newline $\alpha, \beta > 0$ & $(0,\infty)$ & $\frac{\beta^\alpha}{\Gamma(\alpha)}x^{\alpha-1}e^{-\beta x}$ & $\frac{\alpha}{\beta}$ & $\frac{\alpha}{\beta^2}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{definition}[Conjugate Prior]
+A class of priors $\mathcal{P}$ is conjugate for a likelihood class $\mathcal{F}$ if $p(\theta) \in \mathcal{P}$ and $p(y|\theta) \in \mathcal{F}$ imply $p(\theta|y) \in \mathcal{P}$.
+\end{definition}
+
+\textbf{Conjugacy Pairs:}
+
+\begin{center}
+\small
+\begin{tabular}{p{2cm}p{2cm}p{3.5cm}p{4cm}}
+\toprule
+\textbf{Likelihood} $p(y|\theta)$ & \textbf{Prior} $p(\theta)$ & \textbf{Posterior} $p(\theta|y)$ & \textbf{Posterior Predictive} $p(y'|y)$ \\
+\midrule
+Bernoulli$(p)$ & Beta$(a, b)$ & Beta$(a+y, b+1-y)$ & Bernoulli$(\frac{a+y}{a+b+1})$ \\
+\midrule
+Binomial$(n, p)$ & Beta$(a, b)$ & Beta$(a+y, b+n-y)$ & Beta-Binomial$(n', a+y, b+n-y)$ \\
+\midrule
+Poisson$(\lambda)$ & Gamma$(\alpha, \beta)$ & Gamma$(\alpha+y, \beta+1)$ & Neg-Binomial$(\alpha+y, \frac{\beta+1}{\beta+2})$ \\
+\midrule
+$N(\mu, \sigma^2)$ \newline $\sigma^2$ known & $N(\mu_0, \sigma_0^2)$ & $N(\mu_n, \sigma_n^2)$ \newline $\mu_n = \frac{\sigma^2\mu_0 + \sigma_0^2 y}{\sigma^2 + \sigma_0^2}$ \newline $\sigma_n^2 = \frac{\sigma^2\sigma_0^2}{\sigma^2 + \sigma_0^2}$ & $N(\mu_n, \sigma^2 + \sigma_n^2)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Note:} For multiple observations $y_{1:n}$, update sequentially or use sufficient statistics.
+
+\subsection{Normal Distributions}
+
+\subsubsection{Unknown Mean \texorpdfstring{$\mu$}{mu}, Known Variance \texorpdfstring{$\sigma^2$}{sigma squared}}
+We see this in problems where we know the variability of the data but are unsure about the target value. 
+
+\textbf{Goal:} $p(\mu | y)$ and $p(y' | y)$.
+
+\textbf{Setup:} Given that the marginal likelihood of $y$ is normally distributed given $\mu$, $y|\mu \sim N(\mu, \tau^{-1})$ and assuming that the prior has $\mu \sim N(\mu_0, \tau_0^{-1})$, where $\tau_0 = 1/\sigma_0^2$ is the prior precision and $\tau = 1/\sigma^2$ is the known data precision. 
+
+% \[
+% p(y | \mu) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(y-\mu)^2}{2\sigma^2}\right), \quad p(\mu) = \frac{1}{\sqrt{2\pi\sigma_0^2}} \exp\left(-\frac{(\mu - \mu_0)^2}{2\sigma_0^2}\right)
+% \]
+\textbf{Posterior Distribution:} Using Bayes' rule, the posterior distribution is given by
+\[
+\begin{aligned}
+p(\mu | y) 
+&\propto p(y | \mu) p(\mu) \\ 
+&= \exp\left(-\frac{\tau}{2}(y-\mu)^2\right) \exp\left(-\frac{\tau_0}{2}(\mu - \mu_0)^2\right) \\
+&= \exp\left(-\frac{1}{2}\left[(\tau + \tau_0)\mu^2 - 2(\tau y + \tau_0 \mu_0)\mu + (\tau y^2 + \tau_0 \mu_0^2)\right]\right) \\
+&= \exp\left(- \frac{(\tau + \tau_0)}{2} \left[\mu - \frac{\tau y + \tau_0 \mu_0}{\tau + \tau_0}\right]^2\right) \exp(-\frac{1}{2} R(y, \mu_0, \tau_0)) \\
+\end{aligned}
+\]
+where $R(y, \mu_0, \tau_0) = (\tau y^2 + \tau_0 \mu_0^2) - \frac{(\tau y + \tau_0 \mu_0)^2}{\tau + \tau_0}$ is a term that does not depend on $\mu$. The posterior distribution is thus $p(\mu | y) \sim N(\mu_n, \tau_n^{-1})$ where 
+\[
+\mu_n = \frac{\tau y + \tau_0 \mu_0}{\tau + \tau_0} \quad \text{and} \quad \tau_n = \tau + \tau_0
+\]
+which can be rewritten in terms of variances as
+\[
+\mu_n = \frac{\sigma^2 \mu_0 + \sigma_0^2 y}{\sigma^2 + \sigma_0^2}, \quad \sigma_n^2 = \frac{\sigma^2 \sigma_0^2}{\sigma^2 + \sigma_0^2}
+\]
+Smaller $\tau_0$ (larger $\sigma_0^2$) indicates less prior certainty about $\mu$. Larger $\sigma_0$ compared to $\sigma$, the more weight the observation will have in the posterior mean $\mu_n$. 
+
+\[
+\mu_n = \mu_0 + \frac{\sigma_0^2}{\sigma_0^2 + \sigma^2} (y-\mu_0)
+\]
+
+\textit{Alternatively, since the Posterior is Gaussian, the Mean is also the Mode (Maximum A Posteriori). Because the mode maximizes the (log-)posterior density, we can find it by finding the root of the gradient of the log-posterior.}
+\[
+p(\mu | y) \propto -\frac{\tau}{2}(y-\mu)^2 - \frac{\tau_0}{2}(\mu - \mu_0)^2
+\]
+Differentiate w.r.t. $\mu$ and set to 0:
+\[
+\tau(y-\mu) - \tau_0(\mu - \mu_0) = 0
+\]
+Rearranging gives the same posterior mean $\mu_n$ as above. $d^2/d\mu^2 = -(\tau + \tau_0)$ and the negative inverse gives the posterior variance $\sigma_n^2 = \frac{1}{\tau + \tau_0}$.
+
+\textbf{Predictive Distribution:} The posterior predictive distribution for a new observation $y'$ is given by
+\[
+\begin{aligned}
+p(y' | y) 
+&= \int p(y' | \mu, y) p(\mu | y) d\mu \\
+&= \int p(y' | \mu) p(\mu | y) d\mu \quad \text{(by conditional independence)} \\
+&\propto \int \exp\left(-\frac{\tau}{2}(y' - \mu)^2\right) \exp\left(-\frac{\tau_n}{2}(\mu - \mu_n)^2\right) d\mu \\
+\end{aligned}
+\]
+using the information $\mathbb{E}(y' | \theta = \theta) = \theta$ and $\text{Var}(y' | \theta = \theta) = \sigma^2$, we can deduce that mean and variance of $p(y' | y)$ are given by
+\[
+\mathbb{E}(y' | y) = \mathbb{E}(\mathbb{E}(y' | \mu) | y) = \mathbb{E}(\mu | y) = \mu_n
+\]
+
+\[
+\text{Var}(y' | y) = \mathbb{E}(\text{Var}(y' | \mu) | y) + \text{Var}(\mathbb{E}(y' | \mu) | y) = \sigma^2 + \sigma_n^2
+\]
+Thus, the posterior predictive distribution is $p(y' | y) \sim N(\mu_n, \sigma^2 + \sigma_n^2)$. (Proof: \textbf{To be added})
+
+\textbf{Multiple Observations - Sequential:} For $n$ i.i.d. observations $y_{1:n}$, the marginal likelihood is
+
+\[
+\begin{aligned}
+p(y_{1:n} | \mu) 
+&= \prod_{i=1}^n p(y_i | \mu) \\ 
+&= \left(\frac{\tau}{2\pi}\right)^{n/2} \exp\left(-\frac{\tau}{2} \sum_{i=1}^n (y_i - \mu)^2\right) \\
+&= \left(\frac{\tau}{2\pi}\right)^{n/2} \exp\left( -\frac{\tau}{2} \sum_{i=1}^n [(y_i - \bar{y}) - (\mu - \bar{y})]^2 \right) \\
+&= \left(\frac{\tau}{2\pi}\right)^{n/2} \exp\left( -\frac{\tau}{2} \left[ \sum_{i=1}^n (y_i - \bar{y})^2 + n(\mu - \bar{y})^2 \right] \right) \\
+&\propto \exp\left( -\frac{n\tau}{2} (\mu - \bar{y})^2 \right)
+\end{aligned}
+\]
+
+where $\bar{y} = \frac{1}{n} \sum_{i=1}^n y_i$ is the sample mean and $\sum_{i=1}^{n} (y_i - \bar{y}) = 0$. Multiplicative coefficients in $\mu$ has no effect on the posterior. Thus the conditional distribution is 
+\[
+p(\bar{y} | \theta) \sim N(\bar{y}; \theta, \sigma^2 / n)
+\]
+The posterior distribution only depends on the observations via $\bar{y}$ shows that $\bar{y}$ is a sufficient statistic for $\mu$. The posterior distribution is then distributed as
+\[
+\mu_n = \frac{\sigma^2 \mu_0 + n \sigma_0^2 \bar{y}}{\sigma^2 + n \sigma_0^2}, \quad \sigma_n^2 = \frac{\sigma^2 \sigma_0^2}{\sigma^2 + n \sigma_0^2}
+\]
+
+which indicates mean is more influenced by $\bar{y}$ as $n$ increases and variance modelling of uncertainty about true value of parameter is inversely proportional to $n$ (variance goes to 0 as n goes to infinity.). We also identify that 
+\[
+p(y_{1:n}) \propto \exp\left(-\frac{n}{2(\sigma^2 + n \sigma_0^2)} (\bar{y} - \mu_0)^2 \right)
+\]
+
+% \textbf{Posterior:} $\mu|y \sim N(\mu_n, \sigma_n^2)$ where
+% \[\mu_n = \frac{\sigma^2\mu_0 + \sigma_0^2 y}{\sigma^2 + \sigma_0^2}, \quad \sigma_n^2 = \frac{\sigma^2\sigma_0^2}{\sigma^2 + \sigma_0^2}\]
+
+% \textbf{Predictive:} $y'|y \sim N(\mu_n, \sigma^2 + \sigma_n^2)$
+
+\subsubsection{Known Mean \texorpdfstring{$\mu$}{mu}, Unknown Variance \texorpdfstring{$\sigma^2$}{sigma squared}}
+We see this in problems where we know the target but are unsure about the variability of the data around the target.
+
+\textbf{Goal:} $p(\sigma^2 | y)$ and $p(y' | y)$.
+
+\textbf{Setup:} Assume the conjugate prior is $y|\tau \sim N(\mu, \tau^{-1})$
+
+\[
+\begin{aligned}
+p(y | \tau) 
+&= \prod_{i=1}^n p(y_i | \tau) \\ 
+&= \prod_{i=1}^n \left(\frac{\tau}{2\pi}\right)^{1/2} \exp\left(-\frac{\tau}{2} (y_i - \mu)^2\right) \\
+&\propto \tau^{n/2} \exp\left(-\frac{\tau}{2} \sum_{i=1}^n (y_i - \mu)^2\right)
+\end{aligned}
+\]
+which is similar to the kernel of a \textbf{Gamma} distribution. We then assume prior to be $\tau \sim \text{Gamma}(\alpha, \beta)$
+\[
+p(\tau) = \frac{\beta^\alpha}{\Gamma(\alpha)} \tau^{\alpha - 1} \exp(-\beta \tau) \propto \tau^{\alpha - 1} \exp(-\beta \tau)
+\]
+\textbf{Posterior Distribution:}
+Thus the posterior distribution is given by
+\[
+p(\tau | y) \propto p(y | \tau) p(\tau) \propto \tau^{\alpha + \frac{n}{2} - 1} \exp\left(-\tau \left(\beta + \frac{1}{2} \sum_{i=1}^n (y_i - \mu)^2\right)\right)
+\]
+
+\[
+\alpha_n = \alpha + \frac{n}{2}, \quad \beta_n = \beta + \frac{1}{2} \sum_{i=1}^n (y_i - \mu)^2
+\]
+which is a $\text{Gamma}(\alpha_n, \beta_n)$ distribution. We observe that shape ($\alpha_n$) increases with $n$ (more data, more certainty about precision) and rate ($\beta_n$) increases with squared deviations from the mean (more spread out data, less certainty about precision).
+
+We can then compute the posterior mean of $\tau$ as
+\[
+E[\tau | y] = \frac{\alpha + \frac{n}{2}}{\beta + \frac{1}{2} \sum_{i=1}^n (y_i - \mu)^2}
+\]
+and the credible intervals for inference. Note:
+\begin{itemize}
+    \item As $|y_i - \mu|$ increases (points further from the mean), $E[\tau|y]$ decreases (posterior precision decreases, variance increases).
+    \item As $n$ increases, $E[\tau|y]$ converges to the true precision $\tau$. (asymptotic variance)
+\end{itemize}
+
+Transforming back to $\sigma^2$ from $\tau$, we have 
+\begin{equation}
+    \sigma^2 | y \sim \text{Inv-Gamma}(\alpha_n, \beta_n)
+\end{equation}
+
+where $E[\sigma^2 | y] = \frac{\beta_n}{\alpha_n - 1}$ for $\alpha_n > 1$. Posterior mean is roughly SSE / n. 
+
+\textit{Alternatively, we can work with $\sigma^2$ directly using the Inverse Gamma for marginal likelihood and prior, which still results in an Inverse Gamma posterior.}
+
+\textbf{Predictive Distribution:} The posterior predictive distribution for a new observation $y'$ is given by
+\[
+\begin{aligned}
+p(y' | y) 
+&= \int p(y' | \tau, y) p(\tau | y) d\tau \\
+&= \int p(y' | \tau) p(\tau | y) d\tau \quad \text{(by conditional independence)} \\
+&\propto \int \tau^{1/2} \exp\left(-\frac{\tau}{2} (y' - \mu)^2\right) \tau^{\alpha_n - 1} \exp(-\beta_n \tau) d\tau \\
+&= \int \tau^{\alpha_n - \frac{1}{2}} \exp\left(-\tau \left(\beta_n + \frac{(y' - \mu)^2}{2}\right)\right) d\tau \\
+\end{aligned}
+\]
+which can be rearragned to be
+\[
+p(y' | y) \propto \int \tau^{\tilde{\alpha} - 1} \exp(-\tilde{\beta} \tau) d\tau
+\]
+
+\[
+\tilde{\alpha} = \alpha_n + \frac{1}{2}, \quad \tilde{\beta} = \beta_n + \frac{(y' - \mu)^2}{2}
+\]
+and then if we transform back to $\sigma^2$, we have
+\[
+p(y' | y) \propto \int (\sigma^2)^{-(\tilde{\alpha} + 1)} \exp\left(-\frac{\tilde{\beta}}{\sigma^2}\right) d\sigma^2 = \frac{\Gamma(\tilde{\alpha})}{\tilde{\beta}^{\tilde{\alpha}}}
+\]
+which evaluates to the normalizing constant of the \textbf{Inverse-Gamma} distribution. We are only concerned about how the $y'$ affects the distribution of $y$, therefore we can \textbf{ignore the multiplicative coefficients that do not depend on $y'$}. The posterior predictive distribution is then
+\[
+p(y | y') \propto \tilde{\beta}^{-\tilde{\alpha}} = \left(\beta_n + \frac{(y' - \mu)^2}{2}\right)^{-(\alpha_n + \frac{1}{2})} = \left(1 + \frac{(y' - \mu)^2}{2\beta_n}\right)^{-(\alpha_n + \frac{1}{2})}
+\]
+which is the kernel of a \textbf{Student's t-distribution} with $2\alpha_n$ degrees of freedom, location parameter $\mu$ and scale parameter $\sqrt{\frac{\beta_n}{\alpha_n}}$. Thus we have
+\[
+y' | y \sim t_{2\alpha_n}\left(\mu, \sqrt{\frac{\beta_n}{\alpha_n}}\right)
+\]
+
+% \textbf{Posterior:} $\tau|y \sim \text{Gamma}(\alpha + \frac{1}{2}, \beta + \frac{(y-\mu)^2}{2})$
+
+% \textbf{Predictive:} $y'|y$ follows a Student's $t$-distribution
+
+% $$E[\tau|y] = \frac{\alpha + \frac{n}{2}}{\beta + \frac{1}{2} \sum_{i=1}^n (y_i - \mu)^2}$$
+
+
+
+\subsubsection{Unknown Mean \texorpdfstring{$\mu$}{mu} and Variance \texorpdfstring{$\sigma^2$}{sigma squared}}
+The most general case where both the target and variability are unknown. GPS has unknown bias (mean) and unknown noise (variance).
+
+\textbf{Goal:} $p(\mu, \tau | y)$ and $p(y' | y)$
+
+\textbf{Setup:} Assume the conjugate prior is $y|\mu, \tau \sim N(\mu, \tau^{-1})$
+\[
+\begin{aligned}
+p(y | \mu, \tau)
+&= \frac{\tau^{n/2}}{(2\pi)^{n/2}} \exp\left(-\frac{\tau}{2} \sum_{i=1}^n (y_i - \mu)^2\right) \\
+&= \frac{\tau^{n/2}}{(2\pi)^{n/2}} \exp\left(-\frac{\tau}{2} \left[ \sum_{i=1}^n (y_i - \bar{y} + \bar{y} - \mu)^2 \right] \right) \\
+&= \frac{\tau^{n/2}}{(2\pi)^{n/2}} \exp\left(-\frac{\tau}{2} \left[ \sum_{i=1}^n (y_i - \bar{y})^2 + n(\mu - \bar{y})^2 \right] \right), \quad \sum_{i=1}^{n} (y_i - \bar{y}) = 0 \\
+&\propto \tau^{n/2} \exp\left(-\frac{n\tau}{2} (\mu - \bar{y})^2\right) \exp\left(-\frac{n \nu}{2} \tau \right)
+\end{aligned}
+\]
+where $\nu = \frac{1}{n} \sum_{i=1}^n (y_i - \bar{y})^2$ is the sample variance. The $\mu$ term is similar to the kernel of a normal distribution and the $\tau$ term is similar to the kernel of a gamma distribution. Since $\tau$ is isolated in the prior, we use a hierarchical prior structure:
+\begin{enumerate}
+    \item Prior for $\tau \sim \text{Gamma}(\alpha_0, \beta_0)$
+    \item (Conditional) Prior for $\mu | \tau \sim N(\mu_0, (\lambda_0 \tau)^{-1})$
+\end{enumerate}
+
+The joint prior is then
+\[
+p(\mu, \tau) = p(\mu | \tau) p(\tau) \propto \tau^{\alpha_0 - \frac{1}{2}} \exp\left(-\frac{\tau}{2} \left[ \lambda_0 (\mu - \mu_0)^2 + 2\beta_0 \right] \right)
+\]
+
+\textbf{Posterior Distribution:} Thus the posterior distribution is given by
+\[
+p(\mu, \tau | y) \propto p(y | \mu, \tau) p(\mu | \tau) p(\tau)
+\]
+To simplify the expressions, we split the the equations into simpler terms
+\[
+p(\mu, \tau | y) = p(\mu | \tau, y) p(\tau | y)
+\]
+
+\textbf{1. Posterior of \texorpdfstring{$\mu | \tau, y$}{mu given tau and y}:} Collecting the $\mu$ terms from the posterior,
+\[
+\begin{aligned}
+p(\mu | \tau, y)
+&\propto \exp\left(-\frac{n\tau}{2} (\mu - \bar{y})^2\right) \exp\left(-\frac{\tau}{2} \lambda_0 (\mu - \mu_0)^2\right) \\
+&= \exp\left(-\frac{\tau}{2} [n(\mu - \bar{y})^2 + \lambda_0 (\mu - \mu_0)^2] \right) \\
+&= \exp\left(-\frac{\tau}{2} \left[ (n + \lambda_0) \mu^2 - 2(n \bar{y} + \lambda_0 \mu_0) \mu + (n \bar{y}^2 + \lambda_0 \mu_0^2) \right] \right) \\
+&= \exp\left(-\frac{\tau}{2} [\lambda_n (\mu - \mu_n)^2 + \frac{n \lambda_0}{\lambda_n} (\bar{y} - \mu_0)^2] \right) \\
+&\propto \exp\left(-\frac{\tau \lambda_n}{2} (\mu - \mu_n)^2 \right)
+\end{aligned}
+\]
+where $\lambda_n = n + \lambda_0$ and $\mu_n = \frac{n \bar{y} + \lambda_0 \mu_0}{n + \lambda_0}$. Thus the posterior distribution is 
+\begin{equation}
+p(\mu | \tau, y) \sim N(\mu_n, (\lambda_n \tau)^{-1})
+\end{equation}
+
+\textbf{2. Posterior of \texorpdfstring{$\tau | y$}{tau given y}:} Collecting the $\tau$ terms from the posterior,
+\[
+\begin{aligned}
+p(\tau | y) 
+&= \int p(\mu, \tau | y) d\mu \\
+&= \int p(y | \mu, \tau) p(\mu | \tau) p(\tau) d\mu \\
+&\propto \int \tau^{\frac{n}{2}} \exp\left(-\frac{n \nu}{2} \tau \right) \tau^{\alpha_0 - \frac{1}{2}} \exp\left(-\frac{\tau}{2} [\lambda_0 (\mu - \mu_0)^2 + 2\beta_0] \right) \exp\left(-\frac{n\tau}{2} (\mu - \bar{y})^2\right) d\mu \\
+&= \tau^{\frac{n}{2} + \alpha_0 - \frac{1}{2}} \exp\left(-\frac{n \nu}{2} \tau - \beta_0 \tau \right) \int \exp\left(-\frac{\tau}{2} [\lambda_0 (\mu - \mu_0)^2 + n(\mu - \bar{y})^2] \right) d\mu \\
+&= \tau^{\frac{n}{2} + \alpha_0 - \frac{1}{2}} \exp\left(-\frac{n \nu}{2} \tau - \beta_0 \tau \right) \int \exp\left(-\frac{\tau \lambda_n}{2} (\mu - \mu_n)^2 - \frac{\tau n \lambda_0}{2\lambda_n} (\bar{y} - \mu_0)^2 \right) d\mu \\
+&\propto \tau^{\frac{n}{2} + \alpha_0 - \frac{1}{2}} \exp\left(-\tau \left[\frac{n \nu}{2} + \beta_0 + \frac{n \lambda_0}{2\lambda_n} (\bar{y} - \mu_0)^2 \right] \right) \times \tau^{-\frac{1}{2}} \\
+&= \tau^{\alpha_n - 1} \exp\left(-\beta_n \tau \right)
+\end{aligned}
+\]
+where 
+\[
+\alpha_n = \alpha_0 + \frac{n}{2}, \quad \beta_n = \beta_0 + \frac{1}{2}\left[n \nu + \frac{n \lambda_0}{n + \lambda_0} (\bar{y} - \mu_0)^2\right]
+\]
+and we used the fact that the normalizing constant of the normal distribution is
+\[
+\int \exp\left(-\frac{\tau \lambda_n}{2} (\mu - \mu_n)^2 \right) d\mu = \sqrt{\frac{2\pi}{\tau \lambda_n}} \propto \tau^{-\frac{1}{2}}
+\]
+Thus the posterior distribution is
+\begin{equation}
+p(\tau | y) = \tau^{\alpha_n - 1} \exp\left(-\beta_n \tau\right) \sim \text{Gamma}(\alpha_n, \beta_n)
+\end{equation}
+
+\textbf{3. Joint Posterior:} Combining both results, the joint posterior distribution is
+\begin{equation}
+p(\mu, \tau | y) = p(\mu | \tau, y) p(\tau | y) \sim N(\mu_n, (\lambda_n \tau)^{-1}) \cdot \text{Gamma}(\alpha_n, \beta_n)
+\end{equation}
+where 
+\begin{enumerate}
+    \item $\mu_n = \frac{n \bar{y} + \lambda_0 \mu_0}{n + \lambda_0}$
+    \item $\lambda_n = n + \lambda_0$
+    \item $\alpha_n = \alpha_0 + \frac{n}{2}$
+    \item $\beta_n = \beta_0 + \frac{1}{2}\left[n \nu + \frac{n \lambda_0}{n + \lambda_0} (\bar{y} - \mu_0)^2\right]$
+\end{enumerate}
+
+From these results we can deduce that:
+\[
+\mathbb{E}[\mu | y_{1:n}] = \mathbb{E}[\mathbb{E}[\mu | y_{1:n}] | y_{1:n}] = \mu_n
+\]
+\[
+\text{Var}(\mu | y_{1:n}) = \mathbb{E}[\text{Var}(\mu | \tau, y_{1:n}) | y_{1:n}] + \text{Var}(\mathbb{E}[\mu | \tau, y_{1:n}] | y_{1:n}) = \frac{\beta_n}{\alpha_n \lambda_n}
+\]
+
+\textbf{Marginal Posterior of \texorpdfstring{$\mu | y$}{mu given y}:}
+As we derived earlier $\tau | y$ follows a Gamma distribution, we can integrate out $\tau$ to get the marginal posterior of $\mu | y$ (we previously derived $p(\mu | \tau, y)$):
+
+\[
+\begin{aligned}
+p(\mu | y) 
+&= \int_{0}^{\infty} p(\mu | \tau , y) p(\tau | y) d \tau \\
+&= \int_{0}^{\infty} N(\mu; \mu_n, (\lambda_n \tau)^{-1}) \cdot \text{Gamma}(\tau; \alpha_n, \beta_n) d\tau \\
+&\propto \int_{0}^{\infty} \tau^{\alpha_n - \frac{1}{2}} \exp\left(-\tau \left[\beta_n + \frac{\lambda_n}{2} (\mu - \mu_n)^2\right]\right) d\tau \\
+&\propto \left(1 + \frac{\lambda_n (\mu - \mu_n)^2}{2\beta_n}\right)^{-(\alpha_n + \frac{1}{2})} \quad \text{(As shown in before)} \\
+\end{aligned}
+\]
+where we used the fact that the integral is the normalizing constant of a Gamma distribution. This is the kernel of a Student's t-distribution
+
+\begin{equation}
+\mu | y \sim t_{2\alpha_n}\left(\mu_n, \frac{\beta_n}{\alpha_n \lambda_n}\right)
+\end{equation}
+which is a more conservative esimate of the mean if variance is unknown.
+
+\textbf{Prior Conditional of \texorpdfstring{$\tau | \mu$}{tau given mu}:}
+From the hierarchical prior structure, we can derive the conditional distribution of $\tau$ given $\mu$ (before observing data):
+
+\[
+\begin{aligned}
+p(\tau | \mu) 
+&\propto p(\mu | \tau) p(\tau) \\
+&\propto \tau^{1/2} \exp\left(-\frac{\lambda_0 \tau}{2} (\mu - \mu_0)^2\right) \times \tau^{\alpha_0 - 1} \exp(-\beta_0 \tau) \\
+&= \tau^{\alpha_0 + \frac{1}{2} - 1} \exp\left(-\tau \left[\beta_0 + \frac{\lambda_0}{2}(\mu - \mu_0)^2\right]\right)
+\end{aligned}
+\]
+
+This is the kernel of a Gamma distribution:
+\begin{equation}
+\tau | \mu \sim \text{Gamma}\left(\alpha_0 + \frac{1}{2}, \beta_0 + \frac{\lambda_0}{2}(\mu - \mu_0)^2\right)
+\end{equation}
+
+\textbf{Predictive Distribution:} The posterior predictive distribution for a new observation $y'$ is given by
+\[
+\begin{aligned}
+p(y' | y) 
+&= \int \int p(y' | \mu, \tau) p(\mu, \tau | y) d\mu d\tau \\
+&= \int \int p(y' | \mu, \tau) p(\mu | \tau, y) p(\tau | y) d\mu d\tau \\
+&= \int p(\tau | y) \left[ \int p(y' | \mu, \tau) p(\mu | \tau, y) d\mu \right] d\tau \\
+\end{aligned}
+\]
+The inner integral is a convolution of two Gaussians (both in $\mu$):
+\begin{itemize}[noitemsep]
+    \item $p(y' | \mu, \tau) = N(y'; \mu, \tau^{-1})$ 
+    \item $p(\mu | \tau, y) = N(\mu; \mu_n, (\lambda_n \tau)^{-1})$
+\end{itemize}
+which gives:
+\[
+\int p(y' | \mu, \tau) p(\mu | \tau, y) d\mu = N\left(y'; \mu_n, \tau^{-1}\left(1 + \frac{1}{\lambda_n}\right)\right) = N\left(y'; \mu_n, \frac{\lambda_n + 1}{\lambda_n \tau}\right)
+\]
+Thus:
+\[
+\begin{aligned}
+p(y' | y) 
+&= \int N\left(y'; \mu_n, \frac{\lambda_n + 1}{\lambda_n \tau}\right) \cdot \text{Gamma}(\tau; \alpha_n, \beta_n) d\tau \\
+&\propto \int \tau^{1/2} \exp\left(-\frac{\lambda_n \tau}{2(\lambda_n + 1)} (y' - \mu_n)^2\right) \tau^{\alpha_n - 1} \exp(-\beta_n \tau) d\tau \\
+&= \int \tau^{\alpha_n + \frac{1}{2} - 1} \exp\left(-\tau \left[\beta_n + \frac{\lambda_n (y' - \mu_n)^2}{2(\lambda_n + 1)}\right]\right) d\tau \\
+&\propto \left[\beta_n + \frac{\lambda_n (y' - \mu_n)^2}{2(\lambda_n + 1)}\right]^{-\left(\alpha_n + \frac{1}{2}\right)} \\
+&= \beta_n^{-\left(\alpha_n + \frac{1}{2}\right)} \left[1 + \frac{\lambda_n (y' - \mu_n)^2}{2\beta_n(\lambda_n + 1)}\right]^{-\left(\alpha_n + \frac{1}{2}\right)}
+\end{aligned}
+\]
+which is the kernel of a Student's t-distribution. Therefore:
+\begin{equation}
+y' | y \sim t_{2\alpha_n}\left(\mu_n, \sqrt{\frac{\beta_n(\lambda_n + 1)}{\alpha_n \lambda_n}}\right)
+\end{equation}
+
+\subsubsection*{Summary of Conjugate Bayesian Analysis for Normal Data}
+\textbf{Summary of Normal Distribution Cases:}
+
+\begin{center}
+\small
+\begin{tabular}{p{1.5cm}p{3.5cm}p{3.5cm}p{3.5cm}}
+\toprule
+\textbf{Component} & \textbf{Unknown $\mu$, Known $\sigma^2$} & \textbf{Known $\mu$, Unknown $\sigma^2$} & \textbf{Unknown $\mu$ and $\sigma^2$} \\
+\midrule
+\textbf{Prior} & $\mu \sim N(\mu_0, \tau_0^{-1})$ & $\tau \sim \text{Gamma}(\alpha_0, \beta_0)$ & $\tau \sim \text{Gamma}(\alpha_0, \beta_0)$ \newline $\mu | \tau \sim N(\mu_0, (\lambda_0 \tau)^{-1})$ \\
+\midrule
+\textbf{Marginal Likelihood} & $y | \mu \sim N(\mu, \tau^{-1})$ & $y | \tau \sim N(\mu, \tau^{-1})$ & $y | \mu, \tau \sim N(\mu, \tau^{-1})$ \\
+\midrule
+\textbf{Posterior} & $\mu | y \sim N(\mu_n, \tau_n^{-1})$ \newline $\mu_n = \frac{\tau y + \tau_0 \mu_0}{\tau + \tau_0}$ \newline $\tau_n = \tau + \tau_0$ & $\tau | y \sim \text{Gamma}(\alpha_n, \beta_n)$ \newline $\alpha_n = \alpha_0 + \frac{n}{2}$ \newline $\beta_n = \beta_0 + \frac{1}{2}\sum(y_i - \mu)^2$ & $\mu | \tau, y \sim N(\mu_n, (\lambda_n\tau)^{-1})$ \newline $\tau | y \sim \text{Gamma}(\alpha_n, \beta_n)$ \newline $\mu_n = \frac{n\bar{y} + \lambda_0\mu_0}{n + \lambda_0}$ \newline $\lambda_n = n + \lambda_0$ \newline $\alpha_n = \alpha_0 + \frac{n}{2}$ \newline $\beta_n = \beta_0 + \frac{1}{2}[n\nu + \frac{n\lambda_0}{n+\lambda_0}(\bar{y}-\mu_0)^2]$ \\
+\midrule
+\textbf{Marginal Posterior} & — & — & $\mu | y \sim t_{2\alpha_n}(\mu_n, \frac{\beta_n}{\alpha_n\lambda_n})$ \\
+\midrule
+\textbf{Predictive} & $y' | y \sim N(\mu_n, \tau^{-1} + \tau_n^{-1})$ & $y' | y \sim t_{2\alpha_n}(\mu, \sqrt{\frac{\beta_n}{\alpha_n}})$ & $y' | y \sim t_{2\alpha_n}(\mu_n, \sqrt{\frac{\beta_n(\lambda_n+1)}{\alpha_n\lambda_n}})$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Dynamic Linear Models (DLMs)}
+\section{Classifying and Building DLMs}
+\section{Intervention}
+\section{Time Series}
+\section{Non-Linearity and Monte Carlo}
+\end{multicols}
+
+\newpage
+
+\section*{Additional References}
+\begin{itemize}[noitemsep,topsep=0pt]
+    \item Bayes Rules! An Introduction to Applied Bayesian Modeling - \href{https://www.bayesrulesbook.com/preface#audience}{Online Book}
+    \item \href{https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python}{Kalman and Bayesian Filters in Python}
+    \item \href{https://www.math.uwaterloo.ca/~hwolkowi/matrixcookbook.pdf}{The Matrix Cookbook}
+    \item \href{https://users.aalto.fi/~ssarkka/pub/bfs_book_2023_online.pdf}{Bayesian Filtering and Smoothing (S\"arkk\"a)}
+\end{itemize}
+
+
+\end{document}

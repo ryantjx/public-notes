@@ -1,0 +1,1866 @@
+\documentclass[10pt]{article}
+
+\usepackage{st963_notes_style}
+
+% --- Environments (kept minimal/compact) ---
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}{Example}[section]
+
+\begin{document}
+
+% Narrow columns: disable paragraph indentation.
+\setlength{\parindent}{0pt}
+
+\begin{multicols*}{3}
+\section{Examinable Material}
+
+\textbf{Ch 2: Fundamentals of ML}
+Supervised/unsupervised learning. OLS. Prediction functions, loss functions, empirical risk. Regression and classification. Curse of dimensionality (hypercube, Gaussian examples). Underfitting/overfitting; bias-variance tradeoff. MSE. Model selection: filtering, wrapper, embedded methods. AIC/BIC (BIC derivation not examinable). Cross-validation (k-fold, LOO). Expected risk, conditional risk, Bayes risk, excess risk. No free lunch theorem. Double descent, underparametrised/overparametrised regimes.
+
+\textbf{Ch 3: Supervised Learning}
+Discriminant functions, linear discriminants (two classes, K classes). Least squares fitting. Generative vs discriminative models. Logistic regression, softmax, multi-class. Feature mappings. k-NN classification/regression, effect of k and d.
+
+\textbf{Ch 4: Support Vector Machines}
+Linear separability, separating hyperplanes, maximum margin, support vectors. Non-separable data, hinge loss. MMH form, kernel functions and examples.
+
+\textbf{Ch 5: Gaussian Processes}
+GP definition, positive semi-definiteness. Stationary/isotropic kernels: linear, RBF, Matern (details not examinable), periodic, ARD. Building new kernels. GP regression: posterior and posterior predictive distributions (conditional Gaussian formula not required). GPs for classification. Brownian bridge.
+
+\textbf{Ch 6: Artificial Neural Networks}
+Single-layer networks. Perceptron, gradient descent, SGD with mini-batches. Perceptron convergence theorem. Multi-layer networks: input/hidden/output layers, weights/biases. Heaviside activations, universal representation for Boolean functions. Universal approximation theorem (statement; proof for d=1 only). Backpropagation. Activation functions (details not examinable), architecture, weight initialization, learning rate, momentum, batch normalization, residual connections. Regularization: weight decay, L2/L1 loss, data augmentation, early stopping, weight sharing.
+
+\textbf{Ch 7: Deep Learning}
+CNNs: discrete convolutions, convolutional layers, edge detection, channels, pooling. Transformers: tokens, attention, self-attention, multi-head self-attention, token normalization, transformer block. Permutation equivariance, autoregressive language modeling.
+
+\textbf{Ch 8: Unsupervised Learning}
+SVD, uniqueness. Link with eigenvalues of $AA^\top$, $A^\top A$. Frobenius norm, orthogonal invariance. Schmidt low-rank approximation, compression ratio. Spectral norm. PCA: goal, derivation, limitations. Hard/soft clustering. K-means, coordinate descent. Mixture models (Gaussian mixtures), latent variables. Jensen's inequality (proof for finitely many values), log-likelihood lower bound. EM algorithm (covariance proof not examinable).
+
+\textbf{Ch 9: Variational Autoencoders}
+Variational inference, latent variable model. KL divergence, ELBO. Mean-field variational families. Autoencoders, VAEs (Gaussian encoder/decoder for binary data). Prior on z, generative modeling. Reparametrization trick, application to VAE objective.
+
+\section{Fundamentals of Machine Learning}
+
+\subsection{Supervised and Unsupervised Learning}
+
+\begin{definition}[Empirical Risk Function]
+    Given a prediction function $f : \mathcal{X} \to \mathcal{Y}$, a loss function $L : \mathcal{Y} \times \mathcal{Y} \to \mathbb{R}$, and a training dataset $\{(x_i, y_i)\}_{i=1}^n$, the empirical risk function is defined as
+    \[
+    \boxed{\hat{R}(f) = \frac{1}{n} \sum_{i=1}^n L(y_i, f(x_i))}
+    \]
+\end{definition}
+
+\begin{definition}[Supervised Learning]
+    Given training data $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^n$, let $\mathcal{F}$ be a given set of functions $f: \mathcal{X} \to \mathcal{Y}$. The goal of supervised learning is to find a function that minimizes the empirical risk:
+    \[
+    \boxed{\hat{f} = \argmin_{f \in \mathcal{F}} \hat{R}(f)}
+    \]
+    A supervised learning algorithm $\mathcal{A}$ is a mapping from datasets to functions, i.e., $\mathcal{A} : \mathcal{D} \mapsto \hat{f}$.
+\end{definition}
+
+Common loss functions include:
+\begin{itemize}
+    \item \textbf{Squared Error Loss:} $L(y, \hat{y}) = (y - \hat{y})^2$ for regression tasks.
+    \item \textbf{0-1 Loss:} $L(y, \hat{y}) = \mathbb{I}(y \neq \hat{y})$ for classification tasks.
+    \item \textbf{Cross-Entropy Loss:} $L(y, \hat{y}) = -[y \log(\hat{y}) + (1 - y) \log(1 - \hat{y})]$ for binary classification.
+\end{itemize}
+
+\subsection{Curse of Dimensionality}
+\begin{example}[Ex. 2.1 Hypercube]
+\end{example}
+
+\begin{example}[Ex. 2.2 Gaussian Expected Distance]
+\end{example}
+
+\subsection{Underfitting and Overfitting}
+
+\begin{definition}
+    [Mean Squared Error (MSE)]
+    The mean squared error of a prediction function $f$ is defined as
+    \[
+    \boxed{\text{MSE}(f) = \mathbb{E}[(Y - \hat{Y})^2]}
+    \]
+    It can also be decomposed into bias and variance components:
+    \[
+    \boxed{\begin{aligned}
+    \text{MSE}(f) &= Y^2 - 2 \mathbb{E}(\hat{Y})Y +  \mathbb{E}(\hat{Y}^2) \\
+    &= \mathbb{E}(\hat{Y}^2) - \mathbb{E}(\hat{Y})^2 + \left(\mathbb{E}(\hat{Y}) - Y\right)^2 \\
+    &= \text{Bias}^2(\hat{Y}) + \text{Var}(\hat{Y})
+    \end{aligned}}
+    \]
+\end{definition}
+
+\subsection{Model Selection}
+
+\begin{itemize}
+    \item \textbf{Filtering methods:} Select features based on statistical measures (e.g., correlation, mutual information).
+    \item \textbf{Wrapper methods:} Use a predictive model to evaluate feature subsets (e.g., forward selection, backward elimination).
+    \item \textbf{Embedded methods:} Perform feature selection during model training (e.g., Lasso regression).
+\end{itemize}
+
+\subsubsection{Information Criteria}
+
+\begin{definition}
+    [Bayesian Information Criterion (BIC)]
+    The BIC for a model is defined as
+    \[
+    \boxed{\text{BIC} = - 2\ln(L(D | \hat{\theta})) + k \ln(n)}
+    \]
+    where $n$ is the number of data points, $k$ is the number of estimated parameters in the model and $L(D | \hat{\theta})$ is the maximized value of the likelihood function of the model.
+\end{definition}
+
+\begin{definition}
+    [Akaike Information Criterion (AIC)]
+    The AIC for a model is defined as
+    \[
+    \boxed{\text{AIC} = - 2\ln(L(D | \hat{\theta})) + 2k}
+    \]
+    where $k$ is the number of estimated parameters in the model and $L(D | \hat{\theta})$ is the maximized value of the likelihood function of the model.
+\end{definition}
+
+\subsection{Validation and Cross-Validation}
+
+\begin{center}
+    \includegraphics[width=0.8\columnwidth]{images/chap2_kfold.png}
+    % \captionof{figure}{k-Fold Cross-Validation}
+\end{center}
+
+\begin{definition}
+    [k-Fold Cross-Validation]
+    Partition the dataset into $k$ equal-sized folds. Then:
+    \begin{enumerate}
+        \item For $k = 1, \ldots, M$:
+        \begin{itemize}
+            \item Use fold $k$ as the test set. Use the remaining $k-1$ folds as the training set.
+            \item Train the model on the training set and evaluate on the test set to obtain error $e_k$.
+        \end{itemize}
+        \item Compute the average test error: $\text{CV}_k = \frac{1}{k} \sum_{m=1}^k e_m$. Pick model with lowest test error.
+        \item Retrain model using $n$ training points.
+    \end{enumerate}
+\end{definition}
+
+Leave-One-Out (LOO) Cross-Validation is the special case where $k=n$. Slowest but least biased.
+
+\subsection{No Free Lunch Theorem}
+\begin{definition}
+    [Expected Risk]
+    Given a prediction function $f : \mathcal{X} \to \mathcal{Y}$, a loss function $L : \mathcal{Y} \times \mathcal{Y} \to \mathbb{R}$, and a data distribution $P(X, Y)$, the expected risk is defined as
+    \[
+    \boxed{R(f) = \mathbb{E}_{(X,Y) \sim P} [\ell(Y, f(X))]}
+    \]
+    and \textbf{conditional risk} (given $X=x$) is defined as
+    \[
+    \boxed{r(z | x) = \mathbb{E} [\ell(Y, z) | X=x]}
+    \]
+    which represents the pointwise risk associated with a certain $x$ for a prediction $z \in \mathcal{Y}$, where $z$ is a dummy variable belonging to the output space $\mathcal{Y}$. In particular,
+    \[
+    R(f) = \mathbb{E}_X[\mathbb{E}_{Y | X}[\ell(Y, f(X)) | X]] = \mathbb{E}[r(f(X) | X)]
+    \]
+\end{definition}
+$R(f)$ is a sum over conditional risk $r(f(x) | x)$, therefore we can minimize $R(f)$ by w.r.t. each $f(x)$ independently. For every fixed $x$, we find the $z$ that minimizes the local loss.
+
+\begin{definition}
+    [Bayes Risk / Minimum Expected Risk]
+    The expected risk $R(f)$ is minimized by the Bayes predictor $f_*$, defined as
+    \[
+    \boxed{f_*(x) \in \arg \min_{z \in \mathcal{Y}} r(z | x)}
+    \]
+    The \textbf{minimum expected risk or Bayes Risk} associated with any Bayes predictor is 
+    \[
+    \boxed{R(f_*) = \mathbb{E}_{X} \left[ \min_{z \in \mathcal{Y}} r(z | X) \right]}
+    \]
+\end{definition}
+
+\begin{definition}
+    [Excess Risk]
+    Given that the definition of $f_*$ is $R(f_*) = \int_X r(f_*(x) | x) P(x) dx = \int_X \min_{z \in \mathcal{Y}} r(z | x) P(x) dx$, it follows that the \textbf{excess risk} of any function $f$ is
+    \[
+    \boxed{R(f) - R(f_*) = \int_X \left[ r(f(x)|x) - \min_{z \in \mathcal{Y}} r(z | x)\right] P(x) dx \geq 0}
+    \]
+    so $f_*$ minimizes the expected risk.
+\end{definition}
+
+Now, we can tackle the general case for any general algorithm $\mathcal{A}$.
+\begin{definition}
+    [No Free Lunch Theorem]
+    Consider the binary classification $\mathcal{Y} = \{0,1\}$ with 0-1 loss function $\ell(y, \hat{y}) = \mathbb{I}(y \neq \hat{y})$ and $|\mathcal{X}| = \infty$. Let $\mathcal{P}$ denote the set of all probability distributions on $\mathcal{X} \times \{0, 1\}$. For any fixed $n > 0$ and any algorithm $\mathcal{A}$,
+    \[
+    \boxed{\sup_{p \in \mathcal{P}} \mathbb{E} [R_p(\mathcal{A}(\mathcal{D})) - R_p(f_*)] \geq \frac{1}{2}}
+    \]
+\end{definition}
+
+\textit{Proof (TO BE DONE)}: In textbook / notes. (LOW PRIORITY)
+
+\subsection{Double Descent}
+
+\begin{center}
+    \includegraphics[width=0.9\columnwidth]{images/chap2_dd.png}
+\end{center}
+
+\begin{proposition}
+    [Excess Risk in d-dimensional Linear Regression]
+    The excess risk of a any function $f=x^\top \beta$ where $X \in \mathbb{R}^d$ is defined as
+    \[
+    \boxed{R(f_\beta) - R(f^*) = (\beta - \beta^*)^\top \Sigma (\beta - \beta^*)}
+    \]
+    where $f^*$ denotes the optimal function and $\Sigma = \mathbb{E}(XX^\top)$ is the covariance matrix of the features.
+\end{proposition}
+
+\begin{proposition}
+    [Expected excess risk of OLS estimator]
+    Assuming that $\hat{\Sigma} = \frac{1}{n} X^\top X$ is invertible and definition in Proposition 1.1, the expected excess risk of the OLS estimator is
+    \[
+    \boxed{\mathbb{E}[R(f_{\hat{\beta}})] - R(f^*) = \frac{\sigma^2}{n} \mathbb{E} [\tr(\Sigma \hat{\Sigma}^{-1})]}
+    \]
+\end{proposition}
+
+And assuming that $X \sim \mathcal{N}(0, I_d)$.
+
+\subsection{Underparametrised regime}
+In the underparametrised regime ($d < n$), the expected excess risk is
+\[
+\mathbb{E}[R(f_{\hat{\beta}})] - R(f^*)= \frac{\sigma^2}{n} \mathbb{E} [\tr(\hat{\Sigma}^{-1})]
+\]
+\[
+= \frac{\sigma^2}{n} \mathbb{E} [tr((X^\top X)^{-1})]
+\]
+where $X^\top X$ follows a Wishart distribution with $n$ degrees of freedom. Thus,
+\[
+\mathbb{E}[\tr((X^\top X)^{-1})] = \begin{cases}
+\frac{d}{n-d-1}, & n > d + 2 \\
+\infty, & \text{otherwise}
+\end{cases}
+\]
+Therefore, in the underparametrised regime with $n > d + 2$, the \textbf{expected excess risk} is
+\[
+\boxed{\mathbb{E}[R(f_{\hat{\beta}})] - R(f^*) = \frac{d \sigma^2}{n(n-d-1)}}
+\]
+\subsection{Overparametrised regime}
+In the overparametrised regime ($d > n$), there cannot be linearly independent features so there is no unique solution to the OLS problem. The solution is reached by the target
+\[
+\hat{\beta} = X^\top (X X^\top)^{-1} y
+\]
+The \textbf{expected excess risk} is
+\[
+\boxed{\mathbb{E}[R(f_{\hat{\beta}})] - R(f^*) = \sigma^2 \frac{n}{d - n - 1} + ||\beta^*||^2 \frac{d - n}{d}}
+\]
+for $d > n + 2$. Proof is in the notes.
+
+\section{Classification}
+
+\begin{definition}
+    [Linear Discriminant Function for 2 Classes]
+    A linear discriminant function for two classes is defined as
+    \[
+    \boxed{f(x) = \begin{cases}
+        1 \text{ if } x^\top \beta + \alpha \geq 0 \\
+        0 \text{ if } x^\top \beta + \alpha < 0
+    \end{cases}}
+    \]
+    The sole decision boundary is given by the $d-1$-dimensional hyperplane $x^\top \beta + \alpha = 0$.
+\end{definition}
+
+\begin{definition}
+    [Linear Discriminant Function for K Classes]
+    A linear discriminant function for $K$ classes, $\mathcal{Y} = {1, \ldots, K}$ is defined as
+    \[
+    \boxed{\begin{aligned}
+    y_k(x) &= \beta_k \cdot x + \alpha_k, \quad k = 1, \ldots, K \\
+    f(x) &= k \qquad \text{if } y_k(x) > y_j(x) \text{ for all } j \neq k
+    \end{aligned}}
+    \]
+    The decision boundary seperating classes $i$ and $j$ is given by the $y_i (x) = y_j (x)$ hyperplane. Assigns $x$ to class $k$ if $y_k(x)$ is the larger than the other discriminant functions.
+\end{definition}
+
+\begin{example}
+    Check that the decision boundary $y_i(x) = y_j(x)$ defines a d-1 dimensional hyperplane.
+    \[
+    y_i(x) = y_j(x) \implies (\beta_i - \beta_j) \cdot x + (\alpha_i - \alpha_j) = 0
+    \]
+    The independent term is $\alpha_i - \alpha_j$ and the normal vector $\beta_i - \beta_j$ is d-dimensional, therefore $y_i(x) = y_j(x)$ defines a d-1 dimensional hyperplane.
+\end{example}
+
+\subsection{Least squares for Classification}
+Let $t_i$ be an indicator variable for the class label of $x_i$ e.g. $t_i = (0, 1, 0)^\top$ for class 2 in a 3-class problem. This is called \textbf{one-hot encoding}. The linear discriminant functions are:
+\[
+y(x; W) = W^\top x \qquad W = [\beta_1, \ldots, \beta_K]
+\]
+\[
+f(x) = k \qquad \text{if } y_k(x) > y_j(x) \text{ for all } j \neq k
+\]
+Then our solution is given by minimizing the residual sum of squares:
+\[
+\hat{W} = (X^\top X)^{-1} X^\top T
+\]
+where $T \in \mathbb{R}^{n \times K}$ is the matrix of one-hot encoded target vectors.
+
+\subsection{Logistic Regression}
+\subsubsection{2-Class Logistic Regression}
+\begin{definition}
+    [Logistic Function]
+    The logistic function is defined as
+    \[
+    \boxed{\phi(z) = \frac{1}{1 + e^{-z}}}
+    \]
+    It maps any real-valued number to the (0, 1) interval. $\phi: \mathbb{R} \to (0,1)$
+\end{definition}
+
+Our model for 2-class logistic regression is
+\[
+\mathbb{P}(y=1 | x) = \phi(x^\top \omega) = 1 - \mathbb{P}(y=0 | x) 
+\]
+
+The likelihood function of observed labels given training data is 
+\[
+\mathbb{P}(Y_i = y_i | \mathbf{x}_{1:n}) = \prod_{i=1}^{n} \phi(x_i^\top \omega)^{y_i} (1 - \phi(x_i^\top \omega))^{1 - y_i}
+\]
+The likelihood is maximized by minimizing the negative log-likelihood:
+\[
+\begin{aligned}
+l(\omega; \mathcal{D}) = - \sum_{i=1}^{n} \big[ &y_i \log(\phi(x_i^\top \omega)) \\
+&+ (1 - y_i) \log(1 - \phi(x_i^\top \omega)) \big]
+\end{aligned}
+\]
+Loss function must be minimized numerically (e.g. gradient descent).
+
+\subsubsection{Multi-Class Logistic Regression}
+\begin{definition}
+    [Softmax Function]
+    The normalized exponential/softmax function, $\phi: \mathbb{R}^K \to [0,1]^K$ is defined as
+    \[
+    \boldsymbol{\phi}(z) = (\phi(z)_1, \phi(z)_2, \ldots, \phi(z)_K)^\top
+    \]
+    \[
+    \boxed{\phi(z)_k = \frac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}} \quad k = 1, \ldots, K}
+    \]
+    It maps a K-dimensional vector to a K-dimensional probability vector. $\sum_{k=1}^{K} \phi(z)_k = 1$.
+\end{definition}
+
+\begin{definition}
+    [Multi-Class Logistic Regression Model]
+    The multi-class logistic regression model is defined as
+    \[
+    \boxed{\mathbb{P}(y = k | x) = \phi(x^\top W)_k \quad k = 1, \ldots, K}
+    \]
+    where $W \in \mathbb{R}^{d \times K}$ is the weight matrix.
+\end{definition}
+
+The likelihood function of observed labels given training data is
+\[
+\mathbb{P}(Y_i = y_i | \mathbf{x}_{1:n}) = \prod_{i=1}^{n} \prod_{k=1}^{K} \phi(x_i^\top W)_k^{t_k}
+\]
+where $t_k$ is the one-hot encoded target variable for class $k$. The negative log-likelihood to be minimized is
+\[
+l(W; \mathcal{D}) = - \sum_{i=1}^{n} \sum_{k=1}^{K} t_k \log(\phi(x_i^\top W)_k)
+\]
+only $k$th term contributes for each $i$ since $t_k$ is one-hot encoded.
+
+\subsection{Generalized Discriminants and Feature Mapping}
+Capturing non-linear decision boundaries by mapping input features to a higher-dimensional space using a feature mapping $\phi: \mathbb{R}^d \to \mathbb{R}^D$. Then apply linear discriminant functions in the transformed space.
+
+\begin{definition}
+    [Generalized Linear Discriminant Function]
+    A generalized linear discriminant function is defined as
+    \[
+    \boxed{\begin{aligned}
+    y_k(x) &= \beta_k \cdot \phi(x) + \alpha_k, \quad k = 1, \ldots, K \\
+    f(x) &= k \qquad \text{if } y_k(x) > y_j(x) \text{ for all } j \neq k
+    \end{aligned}}
+    \]
+    where $\phi(x) : \mathbb{R}^d \to \mathcal{H}$ is the feature mapping, mapping input features to a higher-dimensional space $\mathcal{H}$.
+\end{definition}
+
+\begin{example}
+    Examples of feature mappings
+    \[
+    \phi(x_1, x_2) = \begin{pmatrix} x_1 \\ x_2 \\ x_1^2 + x_2^2 \end{pmatrix} : \mathbb{R}^2 \to \mathbb{R}^3
+    \]
+    The separator can then be defined as 
+    \[
+    \beta_1 x_1 + \beta_2 x_2 + \beta_3 (x_1^2 + x_2^2) + \alpha = 0
+    \]
+    % More generally, for polynomial features up to degree 2:
+    % \[
+    % \phi(x_1, x_2) = \begin{pmatrix} 1 \\ x_1 \\ x_2 \\ x_1^2 \\ x_1 x_2 \\ x_2^2 \end{pmatrix} : \mathbb{R}^2 \to \mathbb{R}^6
+    % \]
+\end{example}
+
+
+\subsection{k-nearest neighbours (kNN)}
+Non-parametric method for classification and regression. Given a query point $x$, find the $k$ nearest training points based on a distance metric (e.g., Euclidean distance). For classification, assign the class most common among the $k$ neighbors. 
+
+\begin{definition}
+    [k-Nearest Neighbours Classifier]
+    Given a training dataset $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^n$ and a query point $x$, the k-nearest neighbours classifier predicts the class label $\hat{y}$ as follows:
+    \begin{enumerate}
+        \item Compute the distances between $x$ and all training points $x_i$.
+        \item Identify the $k$ nearest neighbours based on the computed distances.
+        \item Assign $\hat{y}$ as the most frequent class label among the $k$ neighbours.
+    \end{enumerate}
+
+    If $d_1 (x, x_1) < d_2 (x, x_2) < \ldots < d_n (x, x_n)$ are the ordered distances from $x$ to the training points, then the k nearest neighours of $x$ are
+
+    \[
+        N_k(x) = d(x, x_i) \leq d_k (x, x_k) \quad i = 1, \ldots, k
+    \]
+    where $N_k$ is the set of k nearest neighbours (include all points whose distance is at most k nearest neighbour). The predicted class label is
+    \[
+        \boxed{f(x) = \argmax_{c \in \mathcal{Y}} \sum_{i \in N_k(x)} \mathbb{I}(y_i = c)}
+    \]
+    which is the class with the highest count among the k nearest neighbours.
+\end{definition}
+\subsubsection{kNN Regression}
+For regression, predict the average of the target values of the $k$ neighbors.
+\begin{definition}
+    [kNN Regression]
+    \[
+        \boxed{f(x) = \frac{1}{k} \sum_{i \in N_k(x)} y_i}
+    \]
+    or a weighted average based on distances is given by:
+    \[
+        \boxed{f(x) = \frac{\sum_{i \in N_k(x)} w_i y_i}{\sum_{i \in N_k(x)} w_i} \quad \text{where } w_i = \frac{1}{d(x, x_i)}}
+    \]
+    the weight $w_i$ is inversely proportional to the distance from $x$ to $x_i$ to give closer neighbours more influence.
+\end{definition}
+
+\section{Support Vector Machines}
+\subsection{Linearly Separable Data (TO REVIEW)}
+Given a linearly separable dataset $\{(x_i, y_i)\}_{i=1}^n$ with $y_i \in \{-1, 1\}$, there exist hyperplanes that can perfectly separate the two classes. 
+\[
+\text{sign}(x_i^\top \beta + \alpha) = y_i, \quad i = 1, \ldots, n
+\]
+\[
+y_i (x_i^\top \beta + \alpha) > 0, \quad i = 1, \ldots, n
+\]
+
+The goal of SVM is to find the hyperplane that maximizes the margin between the two classes.
+
+\begin{definition}
+    [Maximum Margin Hyperplane, Separable case]
+    The solution ($\beta$, $\alpha$) to the maximum margin hyperplane problem is given by the optimization problem
+    \[
+    \boxed{\begin{aligned}
+    & \underset{\beta, \alpha}{\text{minimize}}
+    & & \frac{1}{2} ||\beta||^2 \\
+    & \text{subject to}
+    & & y_i (x_i^\top \beta + \alpha) \geq 1, \quad i = 1, \ldots, n
+    \end{aligned}}
+    \]
+    where $\beta$ is the normal vector to the hyperplane and $\alpha$ is the bias term.
+\end{definition}
+
+\begin{definition}
+    [Margin]
+    The margin is defined as the distance from the hyperplane to the nearest data point from either class. 
+    \[
+    \boxed{\text{Margin} = d_+ + d_- = \frac{2}{||\beta||}}
+    \]
+    where $d_+$ and $d_-$ are the denote the distances from the decision boundary ($x^\top \beta + \alpha = 0$) to the closest positive and negative training points respectively. Points exactly on the margin boundaries ($x^\top \beta + \alpha = \pm 1$) are called support vectors.
+\end{definition}
+
+*Proof* (TO BE DONE): Exercise 4.1
+
+\subsection{Non-Linearly Separable Data}
+\begin{definition}
+    [Maximum Margin Hyperplane, Non-Separable case]
+    Choose ($\beta$, $\alpha$, $\xi_1$, $\ldots$, $\xi_n$) to solve the optimization problem
+    \[
+    \boxed{\underset{\beta, \alpha, \xi}{\text{minimize}} \quad \frac{1}{2} ||\beta||^2 + C \sum_{i=1}^{n} \xi_i}
+    \]
+    subject to:
+    \begin{itemize}
+        \item $y_i (x_i^\top \beta + \alpha) \geq 1 - \xi_i, \quad i = 1, \ldots, n$
+        \item $\xi_i \geq 0, \quad i = 1, \ldots, n$
+    \end{itemize}
+    where $\xi_i$ are slack variables that allow for misclassification and $C > 0$ is a regularization parameter that controls the trade-off between maximizing the margin and minimizing the
+\end{definition}
+
+\begin{definition}
+    [Support Vectors for Non-Separable case]
+    In the non-separable case, support vectors are defined as the training points that either lie on or within the margin boundaries. They are defined by:
+    \[
+    \boxed{y_i (x_i^\top \beta + \alpha) = 1 - \xi_i}
+    \]
+    for some $i$ with $\xi_i \geq 0$.
+\end{definition}
+
+\begin{center}
+    \includegraphics[width=0.8\columnwidth]{images/chap4_svm.png}
+\end{center}
+
+\subsection{Prediction Function}
+The \textbf{prediction function} $f: \mathcal{X} \to \{-1, 1\}$ for SVM is given by
+\[
+f(x) = \text{sign}(x^\top \beta + \alpha)
+\]
+where sign$(z) = 1$ if $z \geq 0$ and -1 otherwise. The \textbf{loss function} is known as the hinge loss:
+\[
+L(y, \hat{y}) = \max(0, 1 - y \cdot \hat{y})
+\]
+
+\begin{definition}
+    [MMH Solution]
+    The maximum margin hyperplane (MMH) solution can be expressed as
+    \[
+    \boxed{\beta = \sum_{i=1}^{n} a_i y_i x_i}
+    \]
+    where $a_i$ is the Lagrange multiplier associated with the $i$th constraint in the SVM optimization problem. Support vectors have $a_i > 0$.
+\end{definition}
+
+The solution $\beta$ must lie within the span of training points. Implies that the orientation is strictly determined by the training points, specifically the support vectors where $a_i > 0$.
+
+\subsection{Feature Mappings}
+Non linear decision boundaries can be achieved through feature mappings $\phi: \mathbb{R}^d \to \mathcal{H}$. By the same argument from above, the MMH solution in the feature space is
+\[
+\beta = \sum_{i=1}^{n} a_i y_i \phi(x_i)
+\]
+And we can express the constrained optimization problem as finding $\mathbf{a}$ and $\boldsymbol{\xi}$ that solves
+\[
+\begin{aligned}
+& \underset{a}{\text{minimize}}
+& & \frac{1}{2} \sum_{i=1}^{n} \sum_{j=1}^{n} a_i a_j y_i y_j (\phi(x_i) \cdot \phi(x_j)) \\
+& & & + C \sum_{i=1}^{n} \xi_i \\
+& \text{subject to}
+& & y_i \left(\sum_{j=1}^{n} w_j (\phi(x_i) \cdot \phi(x_j)) + \alpha \right) \\
+& & & \geq 1 - \xi_i, \quad i = 1, \ldots, n \\
+& & & 0 \leq a_i \leq C, \quad i = 1, \ldots, n
+\end{aligned}
+\]
+The above optimization problem only depends on the inner products of the feature mappings $\phi(x_i) \cdot \phi(x_j)$.
+
+\subsection{Kernel Functions}
+
+Thus, we can define a kernel function $K$ as
+\begin{definition}
+    [Kernel Function]
+    We say that a symmetric function $K: \mathbb{R}^d \times \mathbb{R}^d \to \mathbb{R}$ is a kernel function if there exists a feature mapping $\phi: \mathbb{R}^d \to \mathcal{H}$ such that
+    \[
+    \boxed{K(x_i, x_j) = \phi(x_i) \cdot \phi(x_j) = \langle \phi(x_i), \phi(x_j) \rangle}
+    \]
+    which computes the inner product of the feature mappings without explicitly computing $\phi(x)$.
+\end{definition}
+
+Some common kernel functions include:
+\begin{itemize}
+    \item \textbf{Linear Kernel:} $K(x_i, x_j) = x_i^\top x_j$
+    \item \textbf{Polynomial Kernel:} $K(x_i, x_j) = (x_i^\top x_j + c)^d$
+    \item \textbf{Radial Basis Function (RBF) Kernel:} $K(x_i, x_j) = \exp\left(-\frac{||x_i - x_j||^2}{2 \sigma^2}\right)$
+\end{itemize}
+
+Exercise (TO BE DONE): 4.3/4.4 Show feature mapping for kernel functions.
+
+\section{Gaussian Processes}
+
+Let $Y_1, Y_2, \ldots, Y_n$ be distributed as a multivariate Gaussian. The marginal distributions of a joint Gaussian are also Gaussian.
+
+\begin{definition}
+    [Marginalization Property]
+    Recall 
+    \[
+    p(z_1) = \int p(z_1, z_2) dz_2
+    \]
+    For an n-dimensional Gaussian random vector $Z = (Z_1, Z_2)^\top$ with mean $\mu$ and covariance $\Sigma$, the marginal distribution is 
+    \[
+    \boxed{p(z_1, z_2) = \mathcal{N} \left( \begin{pmatrix} z_1 \\ z_2 \end{pmatrix} \Bigg| \begin{pmatrix} \mu_1 \\ \mu_2 \end{pmatrix}, \begin{pmatrix} \Sigma_{11} & \Sigma_{12} \\ \Sigma_{21} & \Sigma_{22} \end{pmatrix} \right)}
+    \]
+    \[
+    \boxed{p(z_1) = \mathcal{N}(\mu_1, \Sigma_{11})}
+    \]
+    \[
+    \boxed{p(z_2) = \mathcal{N}(\mu_2, \Sigma_{22})}
+    \]
+\end{definition}
+
+\begin{definition}
+    [Gaussian Process]
+    A Gaussian process (GP) is a collection $\mathcal{Y}_{x \in \mathcal{X}}$ of random variables any finite subset of which have a joint Gaussian distribution. A GP is fully specified by its mean function $m: \mathcal{X} \to \mathbb{R}$ and covariance function (kernel) $K: \mathcal{X} \times \mathcal{X} \to \mathbb{R}$:
+    \[
+    \boxed{\mathbf{Y}(x) \sim \mathcal{N}_n(m(x), K(x, x'))}
+    \]
+    \[
+    \mu_i = m(x_i) = \mathbb{E}[Y_i]
+    \]
+    \[
+    \Sigma_{ij} = K(x_i, x_j) = \mathbb{E}[(Y_i - m(x_i))(Y_j - m(x_j))]
+    \]
+    Equivalently, $(Y)_{x \in \mathcal{X}}$ defines a random function $f: \mathcal{X} \to \mathbb{R}$ with $f(\mathbf{x}) = Y$ where
+    \[
+    \mathbb{E}[f(x)] = m(x)
+    \]
+    \[
+    \mathbb{E}[(f(x_i) - m(x_i))(f(x_j) - m(x_j))] = K(x_i, x_j)
+    \]
+    And we write 
+    \[
+    \boxed{f \sim \mathcal{GP}(m(x), K(x, x'))}
+    \]
+\end{definition}
+
+Recall the definition of a positive semi-definite matrix,
+
+\begin{definition}
+    [Positive Semi-Definite Matrix]
+    A symmetric matrix $A \in \mathbb{R}^{n \times n}$ is positive semi-definite (PSD) if for all vectors $z \in \mathbb{R}^n$,
+    \[
+    \boxed{z^\top A z = \sum_{i=1}^n \sum_{j=1}^n z_i A_{ij} z_j \geq 0}
+    \]
+    Equivalently, all eigenvalues of $A$ are non-negative.
+\end{definition}
+
+This also applies to kernel functions.
+\begin{definition}
+    [Positive Semi-Definite Kernel]
+    A symmetric function $K: \mathcal{X} \times \mathcal{X} \to \mathbb{R}$ is a positive semi-definite kernel if for any finite set of points $\{x_1, x_2, \ldots, x_n\} \subset \mathcal{X}$, the kernel matrix $K$ defined by
+    \[
+    \boxed{K_{ij} = K(x_i, x_j)}
+    \]
+    is positive semi-definite. $K(x_i, x_j)$ is a valid kernel function iff it is PSD.
+\end{definition}
+
+If there exists a feature mapping $\phi: \mathcal{X} \to \mathcal{H}$ such that $K(x_i, x_j) = \langle \phi(x_i), \phi(x_j) \rangle$, then $K$ is a PSD kernel. vice versa.
+
+\subsection{Kernel Functions}
+These are properties of kernel functions that determine the shape and symmetry of the covariance structure of the GP.
+\begin{definition}
+    [Stationary Kernel]
+    A covariance function $K: \mathbb{R}^d \times \mathbb{R}^d \to \mathbb{R}$ is \textbf{stationary} if it depends only on the difference between its two arguments, i.e.,
+    \[
+    \boxed{K(x_i, x_j) = K(x_i - x_j)}
+    \]
+    i.e. the covariance function is translation invariant.
+\end{definition}
+\begin{definition}
+    [Isotropic Kernel]
+    A covariance function $K: \mathbb{R}^d \times \mathbb{R}^d \to \mathbb{R}$ is \textbf{isotropic} if it has the same scale in all dimensions of $\mathbf{x}$.
+    \[
+    \boxed{K(x_i, x_j) = K(||x_i - x_j||)}
+    \]
+    i.e. the covariance function is rotation invariant. Otherwise it is anisotropic.
+\end{definition}
+
+Types of kernel functions:
+\begin{itemize}
+    \item \textbf{Linear:} $K(x_i, x_j) = x_i^\top x_j$. Non-stationary, non-isotropic.
+    \item \textbf{RBF:} $K(x_i, x_j) = \sigma_f^2 \exp(-\frac{||x_i - x_j||^2}{2 l^2})$. Stationary, isotropic. Smooth functions.
+    \item \textbf{Matérn:}
+    \[
+    K(x_i, x_j) = \sigma_f^2 \frac{2^{1-\nu}}{\Gamma(\nu)} \left( \frac{\sqrt{2\nu} r}{l} \right)^\nu K_\nu\left( \frac{\sqrt{2\nu} r}{l} \right)
+    \]
+    where $r = ||x_i - x_j||$. Stationary, isotropic. Controls smoothness via $\nu$.
+    \item \textbf{Periodic:}
+    \[
+    K(x_i, x_j) = \sigma_f^2 \exp\left(-\frac{2 \sin^2(\pi r / p)}{l^2}\right)
+    \]
+    where $r = ||x_i - x_j||$. For periodic patterns with period $p$.
+    % \item \textbf{Rational Quadratic:} $K(x_i, x_j) = \sigma_f^2 (1 + \frac{r^2}{2 \alpha l^2})^{-\alpha}$ where $r = ||x_i - x_j||$. Mixture of RBF kernels. Multi-scale phenomena.
+    \item \textbf{ARD:}
+    \[
+    K(x_i, x_j) = \sigma_f^2 \exp\left(-\sum_{d=1}^{D} \frac{(x_{i,d} - x_{j,d})^2}{2 l_d^2}\right)
+    \]
+    Anisotropic (different $l_d$ per dim). Feature selection.
+\end{itemize}
+
+\begin{theorem}
+    [Kernel Transformations]
+    Let $K_1$ and $K_2$ be valid kernel functions over $\mathcal{X} \times \mathcal{X}$. Then the following are also valid kernel functions:
+    \begin{itemize}
+        \item $K(x_i, x_j) = K_1(x_i, x_j) + K_2(x_i, x_j)$
+        \item $K(x_i, x_j) = K_1(x_i, x_j) \cdot K_2(x_i, x_j)$
+        \item $K(x_i, x_j) = K_Y(f(x_i), f(x_j))$ for any function $f: \mathcal{X} \to \mathcal{Y}$ and valid kernel $K_Y: \mathcal{Y} \times \mathcal{Y} \to \mathbb{R}$
+    \end{itemize}
+\end{theorem}
+
+Exercise (TO BE DONE): 5.1 Prove the above theorem.
+
+\subsection{Kriging / GP Regression - Inference}
+Core Idea: Utilize Bayesian reasoning to infer posterior distribution over functions given observed data.
+
+Given that our GP has the following distributions, 
+\[
+\begin{pmatrix} \mathbf{u} \\ \mathbf{v} \end{pmatrix} \sim \mathcal{N} \left( \begin{pmatrix} \mu_u \\ \mu_v \end{pmatrix}, \begin{pmatrix} A & C \\ C^\top & B \end{pmatrix} \right)
+\]
+Then, by conditional properties of multivariate Gaussians, the conditional distributions are given by
+\[
+    \mathbf{u} | \mathbf{v} \sim \mathcal{N}(\mu_v + C^\top B^{-1} (v - \mu_v), A - C^\top B^{-1} C)
+\]
+\[
+    \mathbf{v} | \mathbf{u} \sim \mathcal{N}(\mu_u + C A^{-1} (u - \mu_u), B - C A^{-1} C^\top)
+\]
+
+Then the steps to infer the posterior distribution of a GP regression model are as follows:
+\begin{enumerate}
+    \item Define prior: Assume prior distribution over functions $f(x) \sim \mathcal{GP}(\mathbf{0}, K)$.
+    \item Assume Gaussian likelihood: $Y | x, f \sim \mathcal{N}(f(x), \sigma_n^2)$ where $\sigma_n^2$ is the noise variance.
+    \item Combine these to form a posterior. By \textbf{conjugacy}, the posterior is also a GP:
+    \[f | \mathcal{D} \sim \mathcal{GP}(\mu'(x), K'(x, x'))\]
+    where
+    \[\mu'(x) = K(x, x_i)^\top [K(x_i, x_j) + \sigma_n^2 I]^{-1} Y\]
+    \[
+    \begin{aligned}
+        K'(x, x') &= K(x, x') \\ &- K(x, x_i)^\top [K(x_i, x_j) + \sigma_n^2 I]^{-1} K(x_j, x')
+    \end{aligned}
+    \]
+\end{enumerate}
+where $x'$ represents new input points where we want to make predictions, $\mu'(x)$ is the posterior mean function, and $K'(x, x')$ is the posterior covariance function.
+
+\subsection{GP Classifiers (TO REVIEW)}
+Conjugacy is lost when using non-Gaussian likelihoods (e.g., for classification). Consider the following,
+\[
+\mathbb{P}(Y = 1 | f(x)) = \phi(f(x))
+\]
+where $f(x) \sim \mathcal{GP}(m(x), K(x_i, x_j))$ and $\phi$ is the logistic or probit function. The joint likelihood is 
+\[
+\mathcal{P}(Y | f, x) = \prod_{i=1}^{n} \phi(f(x_i))^{y_i} (1 - \phi(f(x_i)))^{1 - y_i}
+\]
+which results in an intractable posterior distribution:
+\[
+\begin{aligned}
+p(f | y, x) \propto \mathcal{GP}(\mathbf{0}, K(x_i, x_j)) \\
+\times \prod_{i=1}^{n} \phi(f(x_i))^{y_i} (1 - \phi(f(x_i)))^{1 - y_i}
+\end{aligned}
+\]
+The prediction is therefore also intractable:
+\[
+p(f^* | y, x, x^*) = \int p(f^* | f, x, x^*) p(f | y, x) df
+\]
+Approximate inference methods are used, such as Laplace approximation or variational inference.
+
+\textbf{Brownian Bridge - Ex. 5.8 (TO BE DONE)}
+
+\section{Artificial Neural Networks}
+
+\subsection{Gradient Descent (TO REVIEW)}
+
+\begin{definition}[Gradient Descent]
+    \[
+    \boxed{w^{t+1} = w^t - \eta \nabla \ell_n (w^t ; \mathcal{D}_n)}
+    \]
+    where $\eta > 0$ is the learning rate.
+\end{definition}
+
+\begin{definition}[Stochastic Gradient Descent (SGD)]
+    \[
+    \boxed{w^{t+1} = w^t - \eta \nabla \ell_i (w^t ; \mathcal{D}_i)}
+    \]
+    where $\mathcal{D}_i = (x_i, y_i)$ is a randomly selected data point from the training set $\mathcal{D}_n$.
+\end{definition}
+
+\begin{definition}[SGD with Minibatches]
+    \[
+    \boxed{w^{t+1} = w^t - \eta \nabla \ell_B (w^t ; \mathcal{D}_B)}
+    \]
+    where sample $\mathcal{D}_B$ is a randomly selected minibatch of size $|B| = b$ from the training set $\mathcal{D}_n$. $\ell_B = \sum_{i \in B} \ell(w_i; x_i, y_i)$
+\end{definition}
+
+\textbf{Example 6.1: High-Dimensional OLS (TO BE DONE)}
+
+\subsection{Perceptron}
+
+The \textbf{Activation Function} associated with the perceptron is:
+\[
+g(z) = \begin{cases} 1 & z > 0 \\ -1 & z \le 0 \end{cases}
+\]
+
+The prediction function is $f(x) = g(w^\top \phi(x))$, where $\phi(x)$ is the feature vector. The \textbf{Perceptron Criterion} is:
+\[
+\ell_n (w; \mathcal{D}_n) = - \sum_{i \in M(w)} (w^\top \phi(x_i)) \cdot y_i
+\]
+where $M = \{i : y_i (w^\top \phi(x_i)) \le 0\}$ is the set of misclassified points.
+
+Weight update rule:
+\[
+w^{t+1} = w^t + \eta \sum_{i \in M(w^t)} y_i \phi(x_i)
+\]
+
+\begin{lemma}
+    [SGD for Perceptron]
+    Stochastic gradient descent for the perceptron has
+    \[
+    \boxed{\ell (w^{(t+1)}; x_i, y_i) \leq \ell (w^{(t)}; x_i, y_i)}
+    \]
+    i.e. the loss decreases with each update.
+\end{lemma}
+
+\begin{theorem}
+    [Perceptron Convergence Theorem]
+    Suppose the training data is linearly separable (there exists a solution vector $\hat{w}$ for which $y_i (\hat{w}^\top \phi(x_i)) > 0$ for all $i$). Then SGD for the perceptron converges to a separating hyperplane in a finite number of updates.
+\end{theorem}
+
+\textit{Proof (TO BE DONE):} In Notes / Textbook.
+
+\subsection{Multi-Layer Neural Networks}
+
+Let $L$ be the number of layers, with layer $l$ having $d_l$ neurons. Let $W^{(l)} \in \mathbb{R}^{d_l \times d_{l-1}}$ be the weight matrix and $b^{(l)} \in \mathbb{R}^{d_l}$ the bias vector.
+
+Let $z_{j}^{(l)}$ be post-activation output and $a_{j}^{(l)}$ be pre-activation input:
+\[
+z_j^{(l)} = \begin{cases} g(a_j^{(l)}) & l = 1, 2, \ldots \\ x_j & l = 0 \end{cases}
+\]
+\[
+a_j^{(l)} = \sum_{i=1}^{d_{l-1}} W_{ji}^{(l)} z_i^{(l-1)} + b_j^{(l)}
+\]
+
+At output layer $L$:
+\[
+\hat{y} = z^{(L)} = h(a^{(L)})
+\]
+
+Loss function:
+\[
+\ell_n (W, b; \mathcal{D}_n) = \frac{1}{n} \sum_{i=1}^n \mathcal{L} (y_i, \hat{y}_i)
+\]
+
+Common losses:
+\begin{itemize}
+    \item MSE (Regression): $\mathcal{L} (y, \hat{y}) = \frac{1}{2} \|y - \hat{y}\|^2$
+    \item MAE (Regression): $\mathcal{L} (y, \hat{y}) = \|y - \hat{y}\|_1$
+    \item Binary Cross-Entropy: $\mathcal{L} (y, \hat{y}) = - [y \log(\hat{y}) + (1 - y) \log(1 - \hat{y})]$
+    \item Cross-Entropy: $\mathcal{L} (y, \hat{y}) = - \sum_{c=1}^{C} y_c \log(\hat{y}_c)$
+\end{itemize}
+
+\textbf{Vector Form:}
+\[
+a^{(l)} = W^{(l)} z^{(l-1)} + b^{(l)}, \quad z^{(l)} = g(a^{(l)})
+\]
+
+\textbf{Three-Layer NN:}
+\[
+\begin{aligned}
+f(\mathbf{x}) = &g^{(3)} \big( \mathbf{W}^{(3)} g^{(2)} \big( \mathbf{W}^{(2)} \\
+&g^{(1)} ( \mathbf{W}^{(1)} \mathbf{x} + \mathbf{b}^{(1)} ) \\
+&+ \mathbf{b}^{(2)} \big) + \mathbf{b}^{(3)} \big)
+\end{aligned}
+\]
+
+\subsection{Backpropagation}
+
+Define:
+\[
+z^l = g(a^l), \quad a^{(l)} = \sum_{i=1}^{d_{l-1}} W_{i}^{(l)} z_i^{(l-1)} + b^{(l)}
+\]
+
+Error term $\delta^{(l)}$ for layer $l$:
+
+1. Output layer error \textbf{(BP1)}:
+\[
+\boxed{\delta^{(L)} = \frac{\partial \mathcal{L}}{\partial a^{(L)}} = \nabla_{a^{(L)}} \mathcal{L}(y, z^{(L)}) \odot g'(a^{(L)})}
+\]
+
+2. Error propagation \textbf{(BP2)}:
+\[
+\boxed{\delta^{(l)} = \frac{\partial \mathcal{L}}{\partial a^{(l)}} = (W^{(l+1)})^\top \delta^{(l+1)} \odot g'(a^{(l)})}
+\]
+
+3. Gradient w.r.t. weights \textbf{(BP3)}:
+\[
+\boxed{\frac{\partial \mathcal{L}}{\partial W^{(l)}} = \delta^{(l)} (z^{(l-1)})^\top}
+\]
+
+4. Gradient w.r.t. biases \textbf{(BP4)}:
+\[
+\boxed{\frac{\partial \mathcal{L}}{\partial b^{(l)}} = \delta^{(l)}}
+\]
+
+\begin{definition}[Backpropagation Algorithm]
+    \begin{enumerate}
+        \item \textbf{Feedforward:} Compute $a^{(l)} = W^{(l)} z^{(l-1)} + b^{(l)}$ and $z^{(l)} = g(a^{(l)})$
+        \item \textbf{Output Error (BP1):} $\delta^{(L)} = \nabla_{a^{(L)}} \mathcal{L}(y, z^{(L)}) \odot g'(a^{(L)})$
+        \item \textbf{Backpropagate (BP2):} $\delta^{(l)} = (W^{(l+1)})^\top \delta^{(l+1)} \odot g'(a^{(l)})$
+        \item \textbf{Compute Gradients (BP3, BP4):}
+        \[
+        \frac{\partial \mathcal{L}}{\partial W^{(l)}} = \delta^{(l)} (z^{(l-1)})^\top, \quad \frac{\partial \mathcal{L}}{\partial b^{(l)}} = \delta^{(l)}
+        \]
+        \item \textbf{Update:}
+        \[
+        W^{(l)} := W^{(l)} - \eta \frac{\partial \mathcal{L}}{\partial W^{(l)}}, \quad b^{(l)} := b^{(l)} - \eta \frac{\partial \mathcal{L}}{\partial b^{(l)}}
+        \]
+    \end{enumerate}
+\end{definition}
+
+\subsection{Universal Approximation Theorem (TO BE DONE)}
+
+\begin{definition}[Heaviside Function]
+    \[
+    \boxed{H(x) = \begin{cases} 0 & x < 0 \\ 1 & x \ge 0 \end{cases} = \mathbb{I}_{[0,\infty]} (x)}
+    \]
+\end{definition}
+
+\begin{theorem}
+    [Universal Rep. for Boolean Functions]
+    Any Boolean function $f: \{0,1\}^n \to \{0,1\}$ can be represented exactly by a two-layer neural network with Heaviside activations.
+\end{theorem}
+
+\begin{definition}[Convex Polytope]
+    Any set $C \subset \mathbb{R}^n$ expressible as intersection of finitely many half-spaces:
+    \[
+    \boxed{w_i^\top x + b_i \ge 0, \quad i = 1, \ldots, m}
+    \]
+\end{definition}
+
+\begin{theorem}
+    [Convex Polytope Rep.]
+    Any function $f: \mathbb{R}^n \to \{0,1\}$ of form $f(x) = \mathbb{I}_{C}(x)$ where $C$ is a convex polytope can be represented exactly by a two-layer NN with Heaviside activations.
+\end{theorem}
+
+\begin{theorem}
+    [Universal Approx. for Boolean Functions]
+    Any function $f(x) = \mathbb{I}_{\bigcup_{j=1}^m C_j}(x)$ where each $C_j$ is a convex polytope can be represented exactly by a three-layer NN with Heaviside activations.
+\end{theorem}
+
+\begin{definition}[Uniform Approximation]
+    Family $\mathcal{F}$ achieves uniform approximation of $f: \mathbb{R}^d \to \mathbb{R}^K$ on compact sets if $\forall$ compact $\mathcal{K} \subseteq \mathbb{R}^d$, $\forall \epsilon > 0$, $\exists f_w \in \mathcal{F}$:
+    \[
+    \boxed{\|f_w(x) - f(x)\| < \epsilon, \quad x \in \mathcal{K}}
+    \]
+\end{definition}
+
+\begin{theorem}
+    [Universal Approximation for Continuous Functions]
+    Any continuous $f: \mathbb{R}^d \to \mathbb{R}$ can be approximated uniformly on compact sets by two-layer feedforward networks with Heaviside activations at first layer and linear activation at output.
+\end{theorem}
+
+\begin{theorem}
+    [Kolmogorov-Arnold Representation]
+    Any continuous $f: [0,1]^d \to \mathbb{R}^K$ can be represented as:
+    \[
+    \boxed{f_k(\mathbf{x}) = \sum_{j=1}^{2d+1} \Phi_k \left( \sum_{i=1}^d \lambda_{i} g_j (x_i) \right), \quad k = 1, \ldots, K}
+    \]
+    where $\lambda_i \in \mathbb{R}$ are fixed, $g_j: \mathbb{R} \to \mathbb{R}$ is continuous/monotonic, $\Phi_k: \mathbb{R} \to \mathbb{R}$ is continuous.
+\end{theorem}
+
+\textbf{Exercises (TO DO):} Construct NNs with Heaviside activations for OR, AND, XOR, etc.
+
+\subsection{Training Issues}
+
+\begin{enumerate}
+    \item \textbf{Activation Functions:} Hidden layer - ReLU, Leaky ReLU, ELU, etc. Output layer - depends on task (e.g., softmax for multi-class classification)
+    \item \textbf{Architecture}: number of layers, neurons per layer
+    \item \textbf{Initialization}: Set random initial weights. Initial activation of logistic units should be 0. Initial activation of ReLU should be small and positive to avoid saturation.
+\end{enumerate}
+
+\subsubsection{Learning Rate}
+Consider an arbitrary $w^* = \arg \min_w \ell (w)$. A Taylor expansion of $\ell(w)$ gives:
+\[
+\begin{aligned}
+\ell(w) &\approx \ell(w^{(t)}) + (w - w^{(t)})^\top \nabla \ell'(w^{(t)}) \\ 
+&+ \frac{1}{2} (w - w^{(t)})^\top \ell''(w^{(t)}) (w - w^{(t)})
+\end{aligned}
+\]
+At the minimum $w^*$, $\nabla \ell(w^*) = 0$, so
+\[
+\ell'(w^{(t)}) + \ell''(w^{(t)}) (w^* - w^{(t)}) = 0
+\]
+\[
+w^* - w^{(t)} = - (\ell''(w^{(t)}))^{-1} \ell'(w^{(t)})
+\]
+So the optimal learning rate is $\nabla = \frac{1}{\ell''(w^{(t)})}$, which is also $H^{-1}$, the inverse Hessian, defined as $\mathbf{H} = \left(\frac{\partial^2 \ell}{\partial w_u \partial w_v}\right)_{u,v}$.
+
+\subsubsection{Momentum}
+
+\begin{definition}[Gradient Descent with Momentum]
+    \[
+    \boxed{\begin{aligned}
+    v^{t+1} &= \beta v^t + (1 - \beta) \nabla \ell_n (w^t ; \mathcal{D}_n) \\
+    w^{t+1} &= w^t - \eta v^{t+1}
+    \end{aligned}}
+    \]
+    where $\beta \in [0,1)$ is the momentum parameter.
+\end{definition}
+
+\subsubsection{Batch Normalization}
+
+\begin{definition}[Batch Normalization]
+    Given mini-batch with $\{a^{(k)}\}_{k=1}^b$ at layer $l$, for unit $j$:
+    \[
+    \boxed{B_j^{(l)}(a) = \gamma_j^{(l)} \frac{a_j^{(l)} - \hat{\mu}_j^{(l)}}{\hat{\sigma}_j^{(l)}} + \beta_j^{(l)}}
+    \]
+    where the mean and variance of activations at unit $j$ over the mini-batch are:
+    \[
+    \hat{\mu}_j^{(l)} = \frac{1}{b} \sum_{k=1}^b a_j^{(l)}(x^{(k)})
+    \]
+    \[
+    (\hat{\sigma}_j^{(l)})^2 = \frac{1}{b} \sum_{k=1}^b (a_j^{(l)}(x^{(k)}) - \hat{\mu}_j^{(l)})^2 + \epsilon
+    \]
+    $\epsilon$ is a small constant for numerical stability, and $\gamma_j^{(l)}$, $\beta_j^{(l)}$ are learnable scale and shift parameters.
+\end{definition}
+
+\subsubsection{Residual (Skip) Connections}
+
+\textbf{Problem:} Vanishing/exploding gradients in deep networks. Since $\delta^{(i)} = \mathbf{J}^{(L-i)} \delta^{(L)}$, if eigenvalues of $\mathbf{J} = \frac{\partial a^{(i+1)}}{\partial a^{(i)}}$ are $<1$, gradients vanish; if $>1$, they explode.
+
+\textbf{Solution:} Skip connections:
+\[
+z^{(i+k)} = z^{(i)} + \mathcal{G}(z^{(i)})
+\]
+
+\textbf{Exercise 6.7:} For $\frac{\partial z_k^{(L)}}{\partial z_k^{(i)}}$, first term doesn't depend on network depth.
+
+\subsection{Regularization}
+
+\begin{enumerate}
+    \item \textbf{Data Augmentation}: rotate images, add noise, etc.
+    \item \textbf{Training with Noise}: Adding noise ($\varepsilon$) to inputs, outputs, labels, weights, hidden units etc.
+\end{enumerate}
+
+\subsubsection{Weight Decay}
+
+Modify loss:
+\[
+\ell^{reg} (w, b; \mathcal{D}_n) = \ell_n (w, b; \mathcal{D}_n) + \lambda \Omega(w)
+\]
+
+\begin{itemize}
+    \item L2 (Ridge): $\Omega(w) = \frac{1}{2} \|w\|_2^2 = \frac{1}{2} \sum_{i,j,l} (w_{j,l}^{(i)})^2$
+    \item L1 (Lasso): $\Omega(w) = \|w\|_1 = \sum_{i,j,l} |w_{j,l}^{(i)}|$
+\end{itemize}
+
+\begin{proposition}
+    For $\eta \lambda < 1$, L2 regularization is equivalent to:
+    \[
+    \boxed{w^{t+1} = (1 - \eta \lambda) w^t - \eta \nabla \ell_n (w^t ; \mathcal{D}_n)}
+    \]
+\end{proposition}
+
+Under quadratic approximation $\ell(w) \approx \ell(w^*) + \frac{1}{2} (w - w^*)^\top \mathbf{H}(w^*) (w - w^*)$:
+
+\textbf{L2:} $\tilde{w}^* = w_u^* \frac{h_{uu}}{h_{uu} + \lambda}$
+
+\textbf{L1 (Ex 6.8):} $\tilde{w}_u^* = \text{sign}(w_u^*) \max\left\{ |w_u^*| - \frac{\lambda}{h_{uu}}, 0 \right\}$
+
+\subsubsection{Early Stopping}
+\begin{definition}[SGD with Early Stopping]
+    Repeat until either:
+    \begin{itemize}
+        \item $\|w^{t+1} - w^t\| < \epsilon$
+        \item $\arg\min_{s} \{ \ell_V(w^s; \mathcal{D}^V) : s = 0, \ldots, t \} \leq t-p$
+    \end{itemize}
+    where $\ell_V$ is validation error and $p$ is patience.
+\end{definition}
+
+\textbf{6.8.5 Weight Sharing}
+
+Soft weight sharing via GMM prior:
+\[
+\mathbb{P}(\mathbf{w}) = \prod_{i} \sum_{j} \pi_j \mathcal{N}(w_i | \mu_j, \sigma_j)
+\]
+
+Loss by Bayes rule:
+\[
+\begin{aligned}
+\tilde{\ell} (\mathbf{w}, b; \mathcal{D}_n) 
+&= -\log \mathbb{P}(\mathbf{w} | \mathcal{D}_n) \\
+&= \ell_n(\mathbf{w}; \mathcal{D}_n) + n \Omega (\mathbf{w}) + \text{const}
+\end{aligned}
+\]
+where $\Omega (\mathbf{w}) = - \frac{1}{n} \log \mathbb{P}(\mathbf{w})$.
+
+\section{Deep Learning}
+
+\subsection{Convolutional Neural Networks (CNN) (TO REVIEW)}
+CNNs exploit spatial structures in data using \textbf{sparse interactions} (Removing unnecessary connections) and \textbf{parameter sharing} (Using same weights for different inputs).
+
+\begin{definition}
+    [Discrete Convolution]
+    The discrete convolution of a function $a$ : $\mathbb{Z}^d \to \mathbb{R}$ with a kernel $w: \mathbb{Z}^d \to \mathbb{R}$ is defined as:
+    \[
+    \boxed{(a * w)(\mathbf{j}) = \sum_{\mathbf{l} \in \mathbb{Z}^d}^{} a(\mathbf{l}) w(\mathbf{j} - \mathbf{l})}
+    \]
+    Input $a$ with kernel $w$ produces output at position $\mathbf{j}$ by flipping $w$ and sliding it over $a$.
+\end{definition}
+
+\begin{definition}
+    [Discrete Cross-Correlation]
+    The discrete cross-correlation of a function $a$ : $\mathbb{Z}^d \to \mathbb{R}$ with a kernel $w: \mathbb{Z}^d \to \mathbb{R}$ is defined as:
+    \[
+    \boxed{(a \star w)(\mathbf{j}) = \sum_{\mathbf{l} \in \mathbb{Z}^d}^{} a(\mathbf{l}) w(\mathbf{j} + \mathbf{l})}
+    \]
+    Input $a$ with kernel $w$ produces output at position $\mathbf{j}$ by sliding $w$ over $a$ without flipping.
+\end{definition}
+
+\begin{definition}
+    [Convolutional Neural Network (CNN)]
+    A CNN is a neural network that uses convolution in place of general matrix multiplication in at least one of its layers.
+    Let $a_j^{(l)}$ be the pre-activation at layer $l$ and unit $j$, then:
+    \[
+    z_j^{(l)} = \begin{cases}
+    g(a_j^{(l)}) & l = 1, 2, \ldots, L \\ x_j & l = 0
+    \end{cases}
+    \]
+    The cross-correlation operation $\star$ replaces the matrix multiplication. For a kernel of size $k$:
+    \[
+    a_j^{(l)} = \sum_{i=0}^{k-1} w_i^{(l)} z_{j - i}^{(l-1)} + b_j^{(l)} = (\mathbf{w}^{(l)} \star \mathbf{z}^{(l-1)})_j + b_j^{(l)}
+    \]
+    which leads to a Toeplitz matrix of the form
+    \[\mathbf{W}^{(l)} = 
+    \begin{pmatrix}
+    w_0 & w_1 & w_2 & 0 & \cdots & 0 \\
+    0 & w_0 & w_1 & w_2 & \cdots & 0 \\
+    \vdots & & & & \ddots & \vdots \\
+    0 & \cdots & 0 & w_0 & w_1 & w_2
+    \end{pmatrix}
+    \]
+\end{definition}
+
+\begin{center}
+    \includegraphics[width=0.8\columnwidth]{images/chap6_cnn.png}
+\end{center}
+
+\subsubsection{Channels}
+An input image can be represented as a 3D tensor of shape (height, width, channels). The \textbf{channel} input is used to represent color images (e.g., RGB has 3 channels). We can then allow connections from a neuron in one channel (at layer $l-1$) to multiple channels in the next layer ($l$). 
+
+The weights of a CNN are then stored as a 4D tensor of shape $\mathbf{W}^{(l)} = w_{i,j,c,d}^{(l)}$ where $(i,j)$ are spatial dimensions of the kernel, $c$ is the input channel, and $d$ is the output channel. This represents the weight associated with the connection from a neuron in layer $l-1$ at channel $c$ to a neuron in layer $l$ at channel $d$.
+
+\begin{definition}
+    [Convolution with Multiple Channels]
+    For input with $C_{in}$ channels and output with $C_{out}$ channels, the pre-activation at layer $l$ and output channel $d$ is:
+    \[
+    \boxed{a_{j}^{(l,d)} = \sum_{c=1}^{C_{in}} \sum_{i=0}^{k-1} w_{i,c,d}^{(l)} z_{j - i}^{(l-1,c)} + b_j^{(l,d)}}
+    \]
+    where $w_{i,c,d}^{(l)}$ is the weight connecting input channel $c$ to output channel $d$ at position $i$ of the kernel.
+\end{definition}
+
+\subsubsection{Pooling}
+Another common operation in CNNs is \textbf{pooling}, which reduces the spatial dimensions of the input. It takes place after a convolutional layer. The number of units involved is called the \textbf{pool width} and the spacing between pooling units is called the \textbf{stride}. Benefits of pooling include reducing computational load, controlling overfitting, and achieving spatial invariance.
+
+Examples of pooling operations include:
+\begin{itemize}
+    \item \textbf{Max Pooling:} $p(\textbf{a}) = \max\{a_i: i = 1, \ldots, |\textbf{a}|\}$
+    \item \textbf{Average Pooling:} $p(\textbf{a}) = \frac{1}{|\textbf{a}|} \sum_{i=1}^{|\textbf{a}|} a_i$
+    \item \textbf{L2 Pooling:} $p(\textbf{a}) = \sqrt{\frac{1}{|\textbf{a}|} \sum_{i=1}^{|\textbf{a}|} a_i^2}$
+\end{itemize}
+\begin{center}
+    \includegraphics[width=0.8\columnwidth]{images/chap6_pooling.png}
+\end{center}
+
+\subsection{Transformers}
+\subsubsection{Definition}
+Transformers are deep learning models to solve sequence-to-sequence tasks, such as language translation. 
+
+A sentence is represented as a sequence of $M$ tokens $(x_m : m = 1, \dots, M)$. Each token $x_m \in \mathbb{R}^d$ is a vector in a $d$-dimensional embedding space.
+\begin{itemize}
+    \item \textbf{Vocabulary} ($\mathcal{V}$): The set of all admissible tokens. Map of words to indices: $v: \text{word} \to \{1, \ldots, |\mathcal{V}|\}$.
+    \item \textbf{Embedding Matrix} ($\Omega \in \mathbb{R}^{d \times |\mathcal{V}|}$): Stores the learned embeddings for the entire vocabulary.
+    \item \textbf{Input Representation} ($X \in \mathbb{R}^{d \times M}$): If $T \in \mathbb{R}^{|\mathcal{V}| \times M}$ is the one-hot encoding of the input tokens, the input to the transformer is $X = \Omega T$.
+\end{itemize}
+
+\subsection{The Self-Attention Mechanism}
+Self-attention allows the model to map the input sequence $X$ to a new sequence $Y$ of the same dimension, where each output $y_m$ is a weighted sum of all input tokens $x_{m'}$.
+\begin{definition}
+    [Attention Mapping]
+    An attention mapping $\mathbb{R}^{d \times M} \to \mathbb{R}^{d \times M}$ is defined as:
+    \[
+    y_m = \sum_{m'=1}^{M} x_{m'} A_{m'm}, \quad m = 1, \dots, M
+    \]
+    where $A = (A_{m'm}) \in \mathbb{R}^{M \times M}$ is the attention matrix and $\sum_{m'=1}^{M} A_{m'm} = 1$.
+\end{definition}
+
+We start off with defining self-attention using the softmax function.
+\[
+A_{mm'} = \frac{e^{x_m^\top x_{m'}}}{\sum_{j=1}^{M} e^{x_j^\top x_{m'}}}
+\]
+However, it fails to differentiate between similarity information and context of the tokens. To address this, we perform
+\begin{enumerate}
+    \item \textbf{Linear Transformation $U$: } where $U \in \mathbb{R}^{d \times d}$ projects tokens into a more expressive subspace, allowing the model to learn meaningful representations for computing attention weights.
+    \item \textbf{Asymmetry $U_k x_{m'}$ vs. $U_q x_m$: } Using distinct matrices introduces asymmetry: $U_k$ transforms tokens into \emph{keys} (what information they offer) and $U_q$ into \emph{queries} (what information they seek). This allows modeling directional relationships.
+\end{enumerate}
+We end up with the \textbf{Scaled Dot-Product Attention}:
+\begin{definition}
+    [Scaled Dot-Product Attention]
+    \[
+    \boxed{A_{mm'} = \frac{e^{(U_k x_m)^\top (U_q x_{m'})}}{\sum_{j=1}^{M} e^{(U_k x_j)^\top (U_q x_{m'})}} = \frac{e^{k_m^\top q_{m'}}}{\sum_{j=1}^{M} e^{k_j^\top q_{m'}}}}
+    \]
+    where $k = U_q$ is the \textbf{key} projection matrix and $q = U_k$ is the \textbf{query} projection matrix.
+\end{definition}
+
+
+\subsubsection{Multi-Head Self-Attention}
+Similar to using multiple kernels in a CNN, MHSA applies $H$ independent attention mechanisms (heads) in parallel. Each head $h$ has its own projection matrices $U_{q,h}, U_{k,h}$ and an output transformation $V_h \in \mathbb{R}^{d \times d}$.$$Y = \sum_{h=1}^{H} V_h X A_h$$This allows the model to attend to different types of relationships (e.g., syntax vs. semantics) simultaneously.
+\begin{definition}
+    [Multi-Head Self-Attention]
+    MHSA: $\mathbb{R}^{d \times M} \to \mathbb{R}^{d \times M}$ defined as:
+    \[
+    \boxed{(A_h)_{mm'} = \frac{e^{(\mathbf{k}_{h,m})^\top \mathbf{q}_{h,m'}}}{\sum_{j=1}^{M} e^{(\mathbf{k}_{h,j})^\top \mathbf{q}_{h,m'}}}, \quad h = 1, \ldots, H}
+    \]
+    where $\mathbf{k}_{h,m} = U_{k,h} x_{m'}$ and $\mathbf{q}_{h,m} = U_{q,h} x_m'$ for head $h$.
+\end{definition}
+
+\subsubsection{Transformer Block Architecture}
+A single transformer layer consists of several sub-components organized to ensure stable training and effective feature refinement. The architecture combines attention mechanisms with feedforward networks, using residual connections and layer normalization to enable deep stacking.
+
+\textbf{Token Normalization (LayerNorm)}
+To stabilize gradients, each token is normalized independently across its $d$ coordinates:
+\[
+T_{\gamma, \beta}(x)_j = \gamma_j \frac{x_j - \hat{\mu}(x)}{\hat{\sigma}(x)} + \beta_j, \quad T_{\gamma, \beta}(x)_j: \mathbb{R}^d \to \mathbb{R}^d
+\]
+where $\hat{\mu} = \frac{1}{d}\sum_{i=1}^{d} x_i$ and $\hat{\sigma} = \sqrt{\frac{1}{d} \sum_{i=1}^{d} (x_i - \hat{\mu})^2}$ are the mean and standard deviation of the token's features. The learnable parameters $\gamma, \beta \in \mathbb{R}^d$ allow the model to scale and shift the normalized values.
+
+\textbf{Transformer Block Structure}
+The transformation is then done by the following (Figure 7.7):
+
+\begin{center}
+    \includegraphics[width=0.5\columnwidth]{images/chap7_transformers.png}
+\end{center}
+
+A transformer block $i$ processes input $X^{(i-1)} \in \mathbb{R}^{d \times M}$ through two main sub-layers:
+
+\begin{itemize}
+    \item \textbf{RC 1 (Self-Attention Sub-layer)}:
+    \[
+    \quad \bar{X}^{(i-1)} = \text{LayerNorm}(X^{(i-1)})
+    \]
+    \[
+    \boxed{Y^{(i)} = X^{(i-1)} + \text{MHSA}(\bar{X}^{(i-1)})}
+    \]
+    This applies multi-head self-attention after normalization, then adds the residual connection to preserve information flow.
+    
+    \item \textbf{RC 2 (Feedforward Sub-layer)}:
+    \[
+    \bar{y}_m^{(i)} = \text{LayerNorm}(y_m^{(i)})
+    \]
+    \[
+    \boxed{x_m^{(i)} = y_m^{(i)} + f_w(\bar{y}_m^{(i)})}
+    \]
+    where $m$ is the token index and $f_w: \mathbb{R}^d \to \mathbb{R}^d$ is a position-wise feedforward network. A common choice for $f_w$ is a two-layer MLP with ReLU activation.
+\end{itemize}
+
+% \textbf{Key Design Principles:}
+% \begin{enumerate}
+%     \item \textbf{Pre-Normalization}: Applying LayerNorm before each sub-layer (rather than after) improves training stability in deep networks.
+%     \item \textbf{Residual Connections}: Skip connections $X^{(i)} = X^{(i-1)} + \text{Sublayer}(\cdot)$ allow gradients to flow directly through the network, enabling training of very deep models.
+%     \item \textbf{Position-wise Processing}: The feedforward network $f_w$ is applied independently to each token, allowing parallel computation while adding non-linearity.
+% \end{enumerate}
+
+% \textbf{Positional Encoding}: Transformer output is equivariant to input token order. To incorporate token position, we can add (absolute or relative) positional encodings to the input embeddings, i.e., $x_m \leftarrow x_m + p_m$ where $p_m$ is the positional encoding for token $m$. Common choices include:
+% \begin{itemize}
+%     \item \textbf{Sinusoidal}: $p_m^{(2i)} = \sin(m/10000^{2i/d})$, $p_m^{(2i+1)} = \cos(m/10000^{2i/d})$
+%     \item \textbf{Learned}: Train position embeddings as parameters
+% \end{itemize}
+
+By extending this structure, we can stack $T$ transformer blocks to create a deep transformer model:
+\[
+\text{Transformer}(X) = \text{Block}_T \circ \text{Block}_{T-1} \circ \cdots \circ \text{Block}_1(X + P)
+\]
+where $P \in \mathbb{R}^{d \times M}$ contains positional encodings.
+
+\begin{example}
+    [Autoregressive Language Model]
+    Goal: Predict next word $w_{n+1}$ given previous words $w_1, \ldots, w_n$.
+    \[
+    \begin{aligned}
+    &\mathbb{P}(W_1 = w_1, \ldots, W_{n+1} = w_{n+1}) \\
+    &= \mathbb{P}(W_1 = w_1) \prod_{i=2}^{n+1} \mathbb{P}(W_i = w_i | w_1, \ldots, w_{i-1}) \\
+    \end{aligned}
+    \]
+    \begin{enumerate}
+        \item Masked Self Attention $A_{m'm} = 0 \text{ if } m' > m$ so that each word only attends to previous words.
+        \item Transformer block applied with masked self-attention is applied $T$ times to input sequence $(w_1, \ldots, w_n)$. The $(n+1)$-th word prediction is made using the output corresponding to $w_n$ after $T$ layers.
+        \[
+        \begin{aligned}
+        \mathbb{P}(W_{n+1} = w | w_{1:n}) &= \mathbb{P}(W_{n+1} = w | x_n^{(T)}) \\
+        &= \frac{\exp(g_w^\top x_n^{(T)})}{\sum_{v=1}^{|\mathcal{V}|} \exp(g_v^\top x_n^{(T)})}
+        \end{aligned}
+        \]
+        where each word $v$ in the vocabulary $\mathcal{V}$ has an associated embedding vector $g_v$, learned during training, which extracts the linear combination of coordinates from $x_n^{(T)}$ to predict the next word $w_{n+1}$.
+    \end{enumerate}
+\end{example}
+
+\section{Unsupervised Learning}
+
+\subsection{Singular Value Decomposition (SVD)}
+Goal: Decompose a matrix into three components: $U$, $\Sigma$, and $V^\top$. This allows us identify the most significant features of the data and find the best low-rank approximation of a matrix.
+\begin{definition}[SVD]
+    Any real matrix $A \in \mathbb{R}^{m \times n}$ (not necessarily square) can be factorized as:
+    \[
+    \boxed{A = U \Sigma V^\top}
+    \]
+    \begin{itemize}
+        \item $U \in \mathbb{R}^{m \times m}$: Orthogonal matrix. Columns are left-singular vectors (eigenvectors of $AA^\top$).
+        \item $V \in \mathbb{R}^{n \times n}$: Orthogonal matrix. Columns are right-singular vectors (eigenvectors of $A^\top A$).
+        \item $\Sigma \in \mathbb{R}^{m \times n}$: Rectangular diagonal matrix containing singular values $\sigma_i \ge 0$.
+        \item Non-zero singular values are square roots of non-zero eigenvalues of $A^\top A$ (i.e., $\sigma_i = \sqrt{\lambda_i}$).
+    \end{itemize}
+\end{definition}
+
+\textbf{Problem:} SVD not unique.
+
+\textbf{Solution:} (1) Non-negative: $\sigma_i \ge 0$. (2) Descending order: $\sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0$ where $r = \text{rank}(A)$.
+
+\textbf{Structural Properties:}
+
+If $A$ square, diagonalizable over $\mathbb{R}$ by orthogonal matrix, SVD coincides with eigendecomposition. More generally:
+\[
+Av_j = \sigma_j u_j, \quad u_j^T A = \sigma_j v_j^T
+\]
+
+\textbf{Spectral Properties:}
+\begin{itemize}
+    \item Left singular vectors $u_i$ are eigenvectors of $AA^\top$
+    \item Right singular vectors $v_i$ are eigenvectors of $A^\top A$
+    \item Non-zero eigenvalues of $A^\top A$ and $AA^\top$ are $\lambda_i = \sigma_i^2$
+\end{itemize}
+
+\begin{definition}[Frobenius Norm]
+    \[
+    \boxed{\|A\|_F = \sqrt{\sum_{i,j} A_{ij}^2} = \sqrt{tr(A^\top A)} = \sqrt{\sum_{i} \sigma_i^2}}
+    \]
+    \textbf{Orthogonal Invariance:} $\|Q A R\|_F = \|A\|_F$ for orthogonal $Q, R$.
+\end{definition}
+
+\begin{definition}[Spectral Norm]
+    Maximum amplification:
+    \[
+    \boxed{\|A\|_2 = \sup_{x \neq 0} \frac{\|Ax\|_2}{\|x\|_2} = \sigma_1}
+    \]
+\end{definition}
+
+\begin{theorem}
+    [Eckart-Young-Mirsky]
+    Matrix $B$ of rank $k < \text{rank}(A)$ minimizing $\|A - B\|_F$ is:
+    \[
+    \boxed{\tilde{A}_k = U_k \Sigma_k V_k^\top = \sum_{i=1}^k \sigma_i u_i v_i^\top}
+    \]
+    where $U_k, V_k$ are first $k$ columns, $\Sigma_k$ first $k$ singular values.
+    
+    \textbf{Approximation Error:}
+    \begin{itemize}
+        \item Frobenius: $\|A - \tilde{A}_k\|_F = \sqrt{\sum_{j=k+1}^{\min(m,n)} \sigma_j^2}$
+        \item Spectral: $\|A - \tilde{A}_k\|_2 = \sigma_{k+1}$
+    \end{itemize}
+\end{theorem}
+
+\subsection{Principal Component Analysis (PCA)}
+
+\textbf{Goal:} Find orthonormal basis $(v_1, v_2, \ldots, v_d)$ that best explains variance in data.
+
+\begin{theorem}
+    [Spectral Theorem (Eigendecomposition)]
+    If $A \in \mathbb{R}^{n \times n}$ is symmetric:
+    \[
+    \boxed{A = Q \Lambda Q^\top = \sum_{i=1}^n \lambda_i q_i q_i^\top}
+    \]
+    $Q$: Orthogonal matrix (columns $q_i$ are eigenvectors). $\Lambda$: Diagonal matrix (eigenvalues $\lambda_i$).
+    
+    \textbf{PCA Connection:} Decompose covariance matrix $X^\top X$. Eigenvector for largest eigenvalue $\lambda_1$ points in direction of maximum variance.
+\end{theorem}
+
+\subsection{Clustering}
+Clustering assignments are said to be \textbf{hard} if each data point belongs to exactly one cluster, and \textbf{soft} if data points can belong to multiple clusters with different probabilities.
+
+\subsubsection{K-Means algorithm}
+Centriod-based clustering method that partitions data into $K$ clusters by minimizing within-cluster variance.
+\begin{definition}
+    [K-Means Clustering]
+    Given data points $\{x_1, \ldots, x_n\}$ and $K$ cluster centres $\{c_1, \ldots, c_K\}$, K-means minimizes the within-cluster sum of squares:
+    \[
+    \boxed{f = \sum_{k=1}^K \sum_{i: z_i = k} d(x_i, c_k)}
+    \]
+    There are two ways to express the optimization problem:
+    \begin{enumerate}
+        \item \textbf{Cluster Assignment Formulation:} Minimize $f$ with fixed cluster centres $c_{1:K}$ by optimizing cluster assignments $z_i$:
+        \[
+        z_i = \arg \min_{k} d(x_i, c_k)
+        \]
+        \item \textbf{Centroid Update Formulation:} Minimize $f$ with fixed cluster assignments $z_{1:N}$ by optimizing cluster centres $c_k$:
+        \[
+        c_k = \arg \min_{c} \sum_{i: z_i = k} d(x_i, c)
+        \]
+    \end{enumerate}
+\end{definition}
+
+Some common distance metrics $d(\cdot, \cdot)$:
+\begin{itemize}
+    \item Euclidean Distance: $d(x_i, c_k) = \|x_i - c_k\|_2$
+    \item Manhattan Distance: $d(x_i, c_k) = \|x_i - c_k\|_1$
+    \item Cosine Distance: $d(x_i, c_k) = 1 - \frac{x_i^\top c_k}{\|x_i\|_2 \|c_k\|_2}$
+\end{itemize}
+
+Exercise: What is the solution to the optimization problem when using Euclidean/Manhattan distance?
+
+\subsubsection{Mixture Models (TO REVIEW)}
+
+Mixture models posit that data is generated from a mixture of several underlying probability distributions, each representing a different cluster.
+\[
+p(\mathbf{x}) = \sum_{k=1}^K w_k p_k(\mathbf{x})
+\]
+where $w_k$ are mixture weights($\sum_{k=1}^K w_k = 1, w_k \geq 0$), $p_k(\mathbf{x})$ are component distributions. According to this model, data $x$ is generated by (i) selecting a mixture component $k$ with probability $w_k$, (ii) sampling $x$ from $p_k(x)$.
+
+We want to estimate paramters $\theta = \{w_k, \text{params of } p_k\}$ from data $\{x_i\}_{i=1}^n$ by maximizing likelihood. Expectation Maximization (EM) algorithm is commonly used.
+
+\begin{definition}
+    [Expectation Maximization (EM) Algorithm]
+    To find a (local) maximum of the log-likelihood function $\log p(X|\theta)$ with latent variables $Z$, EM iteratively applies:
+    \begin{enumerate}
+        \item \textbf{Initialization:} Choose initial parameters $\theta^{(0)}$.
+        \item \textbf{E-step:} Compute the expected log-likelihood of the complete data given current parameters:
+        \[
+        Q(\theta | \theta^{(t)}) = \mathbb{E}_{Z_{1:n} | x_{1:n}, \theta^{(t)}} [\log p(x_{1:n}, Z_{1:n} | \theta)]
+        \]
+        \item \textbf{M-step:} Maximize the expected log-likelihood with respect to $\theta$:
+        \[
+        \theta^{(t+1)} = \arg \max_\theta Q(\theta | \theta^{(t)})
+        \]
+        \item \textbf{Convergence:} Repeat until $|\theta^{(t+1)} - \theta^{(t)}| < \epsilon$.
+    \end{enumerate}
+\end{definition}
+
+Now we formally proof the steps of the EM algorithm. (TO BE DONE)
+\begin{proposition}
+    [Jensen's Inequality]
+    If $\phi$ is a concave function and $X$ is a random variable, then:
+    \[
+    \boxed{\mathbb{E}[\phi(X)] \leq \phi(\mathbb{E}[X])}
+    \]
+\end{proposition}
+
+\section{Variational Autoencoders}
+
+VAEs are generative models combining variational inference and autoencoders to learn complex data distributions.
+
+Consider latent variable model for observation $\mathbf{x}$:
+\[
+p_\theta (\mathbf{x}) = \int p_\theta(\mathbf{x}, \mathbf{z}) d\mathbf{z} = \int p_\theta(\mathbf{x}|\mathbf{z}) p_\theta(\mathbf{z}) d\mathbf{z}
+\]
+where $\mathbf{z}$ is latent variable, $p_\theta(\mathbf{z})$ is prior, $p_\theta(\mathbf{x}|\mathbf{z})$ is likelihood. Interest: sample from posterior $p_\theta(\mathbf{z}|\mathbf{x})$ (often intractable).
+
+\subsection{Variational Inference}
+
+Posit family $Q$ of distributions, find member best approximating $p(\mathbf{z}|\mathbf{x})$.
+
+\begin{definition}[KL Divergence]
+    \[
+    \boxed{D_{KL}(q \rVert p) = \mathbb{E}_q \left[ \log \frac{q(X)}{p(X)} \right] = \int q(x) \log \frac{q(x)}{p(x)} dx}
+    \]
+    Non-negative, minimized when $p = q$. Not symmetric (not a metric).
+\end{definition}
+
+Goal: $q^* = \arg \min_{q(\mathbf{z}) \in Q} D_{KL}(q(\mathbf{z}) \rVert p(\mathbf{z}|\mathbf{x}))$
+
+For computational tractability:
+\[
+\begin{aligned}
+D_{KL}&(q(\mathbf{z}) \rVert p(\mathbf{z}\mid \mathbf{x})) \\
+&= \mathbb{E}_q[\log q(\mathbf{Z})] - \mathbb{E}_q[\log p(\mathbf{Z}\mid \mathbf{x})] \\
+&= \mathbb{E}_q[\log q(\mathbf{Z})] - \mathbb{E}_q[\log p(\mathbf{Z}, \mathbf{x})] \\
+&\quad + \log p(\mathbf{x})
+\end{aligned}
+\]
+
+Since $\log p(\mathbf{x})$ doesn't depend on $q(\mathbf{z})$, minimizing KL divergence $\equiv$ maximizing ELBO.
+
+\begin{definition}[ELBO]
+    Evidence lower bound:
+    \[
+    \boxed{ELBO(q) = \mathbb{E}_q[\log p(\mathbf{Z}, \mathbf{x})] - \mathbb{E}_q[\log q(\mathbf{Z})]}
+    \]
+\end{definition}
+
+\subsection{Autoencoders}
+
+\begin{definition}[Autoencoder]
+    Artificial neural network trained to output its own input.
+\end{definition}
+
+Trained encoder: deterministic mapping $\mathbf{x} \to \mathbf{z}$ (encoder) and $\mathbf{z} \to \mathbf{x}$ (decoder), trained jointly.
+
+\subsection{Variational Autoencoders (VAE)}
+
+Introduce variational family $Q = \{q_\phi(\mathbf{z}|\mathbf{x}) : \phi \in \Phi\}$ parameterized by $\phi$ to approximate true encoder model $p_\theta(\mathbf{z}|\mathbf{x})$. Trying to model $\mathbf{z}$ given $\mathbf{x}$.
+
+\textbf{1 Encoding Step}
+
+Map $\mathbf{x}$ to output specifiying $q_\phi(\mathbf{z}|\mathbf{x})$
+
+\[
+q_{\phi}(\mathbf{z} | \mathbf{x}) \sim \mathcal{N}(\mathbf{z}; \mu(\mathbf{x}), \diag(\mathbf{v}(\mathbf{x})))
+\]
+\[
+\mu (\mathbf{x}) \cdot \log{\mathbf{v}(\mathbf{x})} = f_w (\mathbf{x})
+\]
+
+\textbf{2 Decoding Step}
+
+Specify latent variable model via product $p_\theta(\mathbf{x}|\mathbf{z}) p_\theta(\mathbf{z})$. If $x \in \{0,1\}^d$ we might choose:
+\[
+p_\theta(\mathbf{z}) = \mathcal{N}(\mathbf{z}; 0, I)
+\]
+\[
+p_\theta(\mathbf{x}|\mathbf{z}) = \prod_{j=1}^{d} \text{Bernoulli}(x_j; f_{w}(\mathbf{z})_j)
+\]
+where $f_w$ is NN with weights $w$ parameterized by $\theta$.
+
+The reason we need to specify prior $p_\theta(\mathbf{z})$ is to specify a distribution over latent variables $\mathbf{z}$ to obtain joint distribution $p_\theta(\mathbf{x}, \mathbf{z})$ and simulate new data points after training.
+
+\begin{center}
+    \includegraphics[width=0.8\columnwidth]{images/chap9_vae.png}
+\end{center}
+
+% Optimization problem is thus parameterized by $\boldsymbol{\phi}$ the \textbf{parameters for the encoder} and $\boldsymbol{\theta}$ the \textbf{parameters for the decoder}. 
+The parameter $\boldsymbol{\phi}$ in the encoder and $\boldsymbol{\theta}$ in the decoder are learned jointly by maximizing the ELBO:
+\[
+\begin{aligned}
+ELBO(\boldsymbol{\phi}, \boldsymbol{\theta}; \mathbf{x}) &= \mathbb{E}_{q_{\boldsymbol{\phi}}(\mathbf{z}|\mathbf{x})}[\log p_{\boldsymbol{\theta}}(\mathbf{x}, \mathbf{z})] \\
+&\quad - \mathbb{E}_{q_{\boldsymbol{\phi}}(\mathbf{z}|\mathbf{x})}[\log q_{\boldsymbol{\phi}}(\mathbf{z}|\mathbf{x})]
+\end{aligned}
+\]
+
+If $x_i$ is i.i.d., total ELBO over dataset $\{x_i\}_{i=1}^n$ is sum of individual ELBOs:
+\[
+ELBO(\boldsymbol{\phi}, \boldsymbol{\theta}; \{x_i\}_{i=1}^n) = \sum_{i=1}^n ELBO(\boldsymbol{\phi}, \boldsymbol{\theta}; x_i)
+\]
+The same parameters $\boldsymbol{\phi}$ and $\boldsymbol{\theta}$ are used across all datapoints, and does not grow with size $n$, leading to more efficient training. This is also known as \textbf{amortized variational inference}.
+
+\subsubsection{Reparameterization Trick}
+There are issues with optimizing ELBO directly using SGD or Monte Carlo estimates since the expectation over $q_{\boldsymbol{\phi}}(\mathbf{z}|\mathbf{x})$ depends on $\boldsymbol{\phi}$. Instead, we reparamterize ELBO which allows us to compute gradients more easily.
+
+\begin{definition}
+    [Noise Outsourcing / Reparameterization Trick]
+    Separate dependence on any parameters from the source of any randomness. Rewrite $\mathbf{z} \sim q_{\boldsymbol{\phi}}(\mathbf{z}|\mathbf{x})$ as 
+    \[
+    \boxed{\mathbf{z} = h_{\boldsymbol{\phi}}(\varepsilon, \mathbf{x})}
+    \]
+    where $h$ is a deterministic function and $\varepsilon \sim r(\varepsilon)$ is a fixed distribution (e.g., $\mathcal{N}(0,I)$) independent of $\boldsymbol{\phi}, \mathbf{x}$.
+\end{definition}
+
+\textbf{Applying Reparameterization Trick to ELBO}
+
+After reparameterization:
+\[
+\begin{aligned}
+ELBO(\phi, \theta; \mathbf{x}) &= \mathbb{E}_r [\log p_{\theta} (h_\phi(\varepsilon, \mathbf{x}), \mathbf{x})] \\
+&\quad - \mathbb{E}_r [\log q_\phi(h_\phi(\varepsilon, \mathbf{x})|\mathbf{x})]
+\end{aligned}
+\]
+
+Since $\mathbb{E}_r$ doesn't depend on $\phi$, interchange $\mathbb{E}_r$ and differentate w.r.t $\phi$:
+\[
+\begin{aligned}
+\nabla_{\boldsymbol{\phi}} ELBO &= \mathbb{E}_r [\nabla_{\boldsymbol{\phi}} \log p_{\boldsymbol{\theta}} (h_{\boldsymbol{\phi}}(\varepsilon, \mathbf{x}), \mathbf{x})] \\
+&\quad - \mathbb{E}_r [\nabla_{\boldsymbol{\phi}} \log q_{\boldsymbol{\phi}}(h_{\boldsymbol{\phi}}(\varepsilon, \mathbf{x})|\mathbf{x})]
+\end{aligned}
+\]
+Provided $h$ is differentiable, then derivatives can be easily computed and the expectation can be estimated via Monte Carlo by
+\begin{enumerate}
+    \item Sampling $\varepsilon^{(l)} \sim r(\varepsilon)$ for $l=1,\ldots,L$.
+    \item Computing $\mathbf{z}^{(l)} = h_{\boldsymbol{\phi}}(\varepsilon^{(l)}, \mathbf{x})$.
+    \item Evaluate each term inside the expectation.
+\end{enumerate}
+
+The mean, over $L$ samples provides an estimator of the gradient, 
+\[
+\begin{aligned}
+\nabla_{\boldsymbol{\phi}}\, \widehat{ELBO} &= \frac{1}{L} \sum_{l=1}^L \Big[\nabla_{\boldsymbol{\phi}} \log p_{\boldsymbol{\theta}}(h_{\boldsymbol{\phi}}(\varepsilon^{(l)},\mathbf{x}),\mathbf{x}) \\
+&\quad - \nabla_{\boldsymbol{\phi}} \log q_{\boldsymbol{\phi}}(h_{\boldsymbol{\phi}}(\varepsilon^{(l)},\mathbf{x}) \mid \mathbf{x}) \Big]
+\end{aligned}
+\]
+
+In practice, we take large $|B|$ minibatch of data points and $L=1$ sample per data point to compute stochastic gradient estimate of ELBO over the minibatch.
+
+In the case where we have discrete latent variables $\mathbf{z}$ and $h$ is not differentiable, we use a change of variable formula to compute $q_\phi(\mathbf{z}|\mathbf{x})$. Given $z = h_{\boldsymbol{\phi}}(\varepsilon)$ and assuming $h$ is invertible, we can write:
+\[
+\begin{aligned}
+    q_\phi(\mathbf{z}|\mathbf{x}) 
+    &= r(h_\phi^{-1}(\mathbf{z})) \left| \det J_{h_\phi^{-1}}(\mathbf{z}) \right|^{-1} \\
+    &= r(h_\phi^{-1}(\mathbf{z})) \left| \det J_{h_\phi}(h_\phi^{-1} (\mathbf{z})) \right|^{-1}
+\end{aligned}
+\]
+where $J_{h_\phi}$ is the Jacobian of transformation $h_\phi$ evaluated at $h_\phi^{-1}(\mathbf{z})$ and hence
+\[
+\log q_\phi(\mathbf{z}|\mathbf{x}) = \log r(\varepsilon) - \log \left| \det J_{h_\phi}(\varepsilon) \right|
+\]
+
+\end{multicols*}
+
+\section*{Key Terminology \& Formulas by Chapter}
+
+\subsection*{Chapter 2: Fundamentals of Machine Learning}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Empirical Risk} & $\hat{R}(f) = \frac{1}{n} \sum_{i=1}^n L(y_i, f(x_i))$ & Average loss over training data. \\
+\addlinespace
+\textbf{Expected Risk} & $R(f) = \mathbb{E}_{(X,Y) \sim P} [\ell(Y, f(X))]$ & Expected loss over data distribution. \\
+\addlinespace
+\textbf{Conditional Risk} & $r(z | x) = \mathbb{E} [\ell(Y, z) | X=x]$ & Pointwise risk for prediction $z$ at $x$. \\
+\addlinespace
+\textbf{Bayes Risk} & $R(f_*) = \mathbb{E}_{X} \left[ \min_{z \in \mathcal{Y}} r(z | X) \right]$ & Minimum achievable expected risk. \\
+\addlinespace
+\textbf{Excess Risk} & $R(f) - R(f_*) \geq 0$ & Gap between $f$ and optimal predictor. \\
+\addlinespace
+\textbf{MSE Decomposition} & $\text{MSE} = \text{Bias}^2(\hat{Y}) + \text{Var}(\hat{Y})$ & Bias-variance tradeoff. \\
+\addlinespace
+\textbf{BIC} & $\text{BIC} = -2\ln L + k \ln n$ & Bayesian information criterion. Penalizes complexity. \\
+\addlinespace
+\textbf{AIC} & $\text{AIC} = -2\ln L + 2k$ & Akaike information criterion. Less penalty than BIC. \\
+\addlinespace
+\textbf{No Free Lunch} & $\sup_{p} \mathbb{E}[R_p(\mathcal{A}) - R_p(f_*)] \geq \frac{1}{2}$ & No universal best algorithm. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 3: Supervised Learning (Classification)}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Linear Discriminant (2 classes)} & $f(x) = \text{sign}(x^\top \beta + \alpha)$ & Decision boundary: hyperplane $x^\top \beta + \alpha = 0$. \\
+\addlinespace
+\textbf{Linear Discriminant (K classes)} & $f(x) = \arg\max_k (x^\top \beta_k + \alpha_k)$ & Assign to class with highest discriminant value. \\
+\addlinespace
+\textbf{Logistic Function} & $\phi(z) = \frac{1}{1 + e^{-z}}$ & Maps $\mathbb{R} \to (0,1)$ for probabilities. \\
+\addlinespace
+\textbf{Softmax} & $\phi(z)_k = \frac{e^{z_k}}{\sum_{j} e^{z_j}}$ & Multi-class probability. $\sum_k \phi(z)_k = 1$. \\
+\addlinespace
+\textbf{Cross-Entropy Loss} & $-\sum_i [y_i \log \hat{y}_i + (1-y_i)\log(1-\hat{y}_i)]$ & Binary classification loss. \\
+\addlinespace
+\textbf{Feature Mapping} & $\phi: \mathbb{R}^d \to \mathcal{H}$ & Maps inputs to higher-dimensional space. \\
+\addlinespace
+\textbf{k-NN Classifier} & $f(x) = \arg\max_c \sum_{i \in N_k(x)} \mathbb{I}(y_i = c)$ & Majority vote among $k$ nearest neighbors. \\
+\addlinespace
+\textbf{k-NN Regression} & $f(x) = \frac{1}{k} \sum_{i \in N_k(x)} y_i$ & Average of $k$ nearest neighbors. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 4: Support Vector Machines}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{MMH (Separable)} & $\min \frac{1}{2}\|\beta\|^2$ s.t. $y_i(x_i^\top\beta + \alpha) \geq 1$ & Maximum margin hyperplane for linearly separable data. \\
+\addlinespace
+\textbf{Margin} & $\text{Margin} = \frac{2}{\|\beta\|}$ & Distance between decision boundary and support vectors. \\
+\addlinespace
+\textbf{MMH (Non-Separable)} & $\min \frac{1}{2}\|\beta\|^2 + C\sum_i \xi_i$ \newline s.t. $y_i(x_i^\top\beta + \alpha) \geq 1 - \xi_i$ & Soft margin SVM with slack variables $\xi_i$. \\
+\addlinespace
+\textbf{Hinge Loss} & $L(y, \hat{y}) = \max(0, 1 - y \cdot \hat{y})$ & SVM loss function. \\
+\addlinespace
+\textbf{MMH Solution} & $\beta = \sum_i a_i y_i x_i$ & Solution in span of training points. $a_i > 0$ for support vectors. \\
+\addlinespace
+\textbf{Kernel Function} & $K(x_i, x_j) = \langle \phi(x_i), \phi(x_j) \rangle$ & Inner product in feature space. \\
+\addlinespace
+\textbf{RBF Kernel} & $K(x,x') = \exp(-\frac{\|x-x'\|^2}{2\sigma^2})$ & Gaussian kernel. Infinite-dimensional feature space. \\
+\addlinespace
+\textbf{Polynomial Kernel} & $K(x,x') = (x^\top x' + c)^d$ & Polynomial feature mapping. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 5: Gaussian Processes}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{GP Definition} & $f \sim \mathcal{GP}(m(x), K(x,x'))$ & Collection of r.v.s with joint Gaussian for any finite subset. \\
+\addlinespace
+\textbf{Mean Function} & $\mu_i = m(x_i) = \mathbb{E}[Y_i]$ & Expected value at input $x_i$. \\
+\addlinespace
+\textbf{Covariance Function} & $\Sigma_{ij} = K(x_i, x_j)$ & Covariance between outputs at $x_i, x_j$. \\
+\addlinespace
+\textbf{PSD Kernel} & $z^\top K z \geq 0$ for all $z$ & Valid kernel iff kernel matrix is PSD. \\
+\addlinespace
+\textbf{Stationary Kernel} & $K(x_i, x_j) = K(x_i - x_j)$ & Translation invariant. \\
+\addlinespace
+\textbf{Isotropic Kernel} & $K(x_i, x_j) = K(\|x_i - x_j\|)$ & Rotation invariant. \\
+\addlinespace
+\textbf{GP Posterior Mean} & $\mu'(x) = K_{x*}^\top [K + \sigma_n^2 I]^{-1} Y$ & Predictive mean after conditioning on data. \\
+\addlinespace
+\textbf{GP Posterior Cov} & $K'(x,x') = K(x,x') - K_{x*}^\top [K + \sigma_n^2 I]^{-1} K_{*x'}$ & Predictive covariance (uncertainty). \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 6: Artificial Neural Networks}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Gradient Descent} & $w^{t+1} = w^t - \eta \nabla \ell(w^t)$ & Update weights in direction of steepest descent. \\
+\addlinespace
+\textbf{SGD} & $w^{t+1} = w^t - \eta \nabla \ell_i(w^t)$ & Stochastic update using single sample. \\
+\addlinespace
+\textbf{SGD Minibatch} & $w^{t+1} = w^t - \eta \nabla \ell_B(w^t)$ & Update using batch of samples. \\
+\addlinespace
+\textbf{Perceptron} & $f(x) = g(w^\top \phi(x))$ \newline $g(z) = \text{sign}(z)$ & Linear classifier with Heaviside activation. \\
+\addlinespace
+\textbf{Forward Pass} & $z^{(l)} = g(W^{(l)} z^{(l-1)} + b^{(l)})$ & Compute activations layer by layer. \\
+\addlinespace
+\textbf{BP1: Output Error} & $\delta^{(L)} = \nabla_{a^{(L)}} \mathcal{L} \odot g'(a^{(L)})$ & Error at output layer. \\
+\addlinespace
+\textbf{BP2: Error Backprop} & $\delta^{(l)} = (W^{(l+1)})^\top \delta^{(l+1)} \odot g'(a^{(l)})$ & Propagate error backwards. \\
+\addlinespace
+\textbf{BP3: Weight Gradient} & $\frac{\partial \mathcal{L}}{\partial W^{(l)}} = \delta^{(l)} (z^{(l-1)})^\top$ & Gradient w.r.t. weights. \\
+\addlinespace
+\textbf{BP4: Bias Gradient} & $\frac{\partial \mathcal{L}}{\partial b^{(l)}} = \delta^{(l)}$ & Gradient w.r.t. biases. \\
+\addlinespace
+\textbf{Momentum} & $v^{t+1} = \beta v^t + (1-\beta)\nabla\ell$ \newline $w^{t+1} = w^t - \eta v^{t+1}$ & Accumulate gradient direction. \\
+\addlinespace
+\textbf{Batch Normalization} & $\hat{z} = \gamma \frac{z - \hat{\mu}}{\hat{\sigma}} + \beta$ & Normalize activations per mini-batch. \\
+\addlinespace
+\textbf{L2 Regularization} & $w^{t+1} = (1-\eta\lambda)w^t - \eta\nabla\ell$ & Weight decay. \\
+\addlinespace
+\textbf{Universal Approx.} & Any continuous $f$ on compact set & Two-layer NN can approximate any continuous function. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 7: Deep Learning (CNNs \& Transformers)}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Convolution} & $(a * w)(j) = \sum_l a(l) w(j-l)$ & Flip kernel and slide over input. \\
+\addlinespace
+\textbf{Cross-Correlation} & $(a \star w)(j) = \sum_l a(l) w(j+l)$ & Slide kernel without flipping. Used in CNNs. \\
+\addlinespace
+\textbf{Conv Layer} & $a_j^{(l)} = (w^{(l)} \star z^{(l-1)})_j + b_j^{(l)}$ & Toeplitz matrix structure. Parameter sharing. \\
+\addlinespace
+\textbf{Multi-Channel Conv} & $a_j^{(l,d)} = \sum_c \sum_i w_{i,c,d}^{(l)} z_{j-i}^{(l-1,c)} + b^{(l,d)}$ & Convolve across input channels. \\
+\addlinespace
+\textbf{Max Pooling} & $p(a) = \max_i a_i$ & Downsample by taking maximum. \\
+\addlinespace
+\textbf{Self-Attention} & $y_m = \sum_{m'} x_{m'} A_{m'm}$ & Weighted sum of all tokens. $\sum_{m'} A_{m'm} = 1$. \\
+\addlinespace
+\textbf{Scaled Dot-Product} & $A_{mm'} = \frac{e^{k_m^\top q_{m'}}}{\sum_j e^{k_j^\top q_{m'}}}$ & Keys $k = U_k x$, Queries $q = U_q x$. \\
+\addlinespace
+\textbf{Multi-Head Attention} & $Y = \sum_{h=1}^H V_h X A_h$ & $H$ parallel attention heads. \\
+\addlinespace
+\textbf{LayerNorm} & $T(x)_j = \gamma_j \frac{x_j - \hat{\mu}}{\hat{\sigma}} + \beta_j$ & Normalize across features per token. \\
+\addlinespace
+\textbf{Transformer Block} & $Y = X + \text{MHSA}(\text{LN}(X))$ \newline $X' = Y + f_w(\text{LN}(Y))$ & Attention + FFN with residual connections. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 8: Unsupervised Learning}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{SVD} & $A = U \Sigma V^\top$ & $U$: left singular vectors, $V$: right, $\Sigma$: singular values. \\
+\addlinespace
+\textbf{Frobenius Norm} & $\|A\|_F = \sqrt{\sum_{i,j} A_{ij}^2} = \sqrt{\sum_i \sigma_i^2}$ & Orthogonally invariant norm. \\
+\addlinespace
+\textbf{Spectral Norm} & $\|A\|_2 = \sigma_1$ & Largest singular value. Max amplification. \\
+\addlinespace
+\textbf{Low-Rank Approx} & $\tilde{A}_k = \sum_{i=1}^k \sigma_i u_i v_i^\top$ & Best rank-$k$ approximation (Eckart-Young). \\
+\addlinespace
+\textbf{PCA} & Eigenvectors of $X^\top X$ & Find orthonormal basis maximizing variance. \\
+\addlinespace
+\textbf{K-Means Objective} & $\min \sum_k \sum_{i: z_i=k} d(x_i, c_k)$ & Minimize within-cluster distance. \\
+\addlinespace
+\textbf{Cluster Assignment} & $z_i = \arg\min_k d(x_i, c_k)$ & Assign to nearest centroid. \\
+\addlinespace
+\textbf{Centroid Update} & $c_k = \arg\min_c \sum_{i: z_i=k} d(x_i, c)$ & Update centroid (mean for Euclidean). \\
+\addlinespace
+\textbf{Mixture Model} & $p(x) = \sum_k w_k p_k(x)$ & Data from mixture of distributions. \\
+\addlinespace
+\textbf{EM: E-step} & $Q(\theta|\theta^{(t)}) = \mathbb{E}_{Z|x,\theta^{(t)}}[\log p(x,Z|\theta)]$ & Compute expected complete log-likelihood. \\
+\addlinespace
+\textbf{EM: M-step} & $\theta^{(t+1)} = \arg\max_\theta Q(\theta|\theta^{(t)})$ & Maximize expected log-likelihood. \\
+\addlinespace
+\textbf{Jensen's Inequality} & $\mathbb{E}[\phi(X)] \leq \phi(\mathbb{E}[X])$ & For concave $\phi$. Basis of ELBO derivation. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 9: Variational Autoencoders}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Latent Variable Model} & $p_\theta(x) = \int p_\theta(x|z) p_\theta(z) dz$ & Marginal over latent $z$. \\
+\addlinespace
+\textbf{KL Divergence} & $D_{KL}(q \| p) = \mathbb{E}_q[\log \frac{q(X)}{p(X)}]$ & Measures difference between distributions. Non-negative. \\
+\addlinespace
+\textbf{ELBO} & $\text{ELBO} = \mathbb{E}_q[\log p(z,x)] - \mathbb{E}_q[\log q(z)]$ & Evidence lower bound. Maximize to train VAE. \\
+\addlinespace
+\textbf{ELBO (Alternative)} & $\log p(x) \geq \text{ELBO} = \log p(x) - D_{KL}(q \| p)$ & Gap is KL divergence. \\
+\addlinespace
+\textbf{Encoder} & $q_\phi(z|x) = \mathcal{N}(\mu(x), \text{diag}(v(x)))$ & Approximate posterior. Maps $x \to z$ distribution. \\
+\addlinespace
+\textbf{Decoder} & $p_\theta(x|z)$ & Likelihood. Maps $z \to x$ distribution. \\
+\addlinespace
+\textbf{Reparameterization} & $z = h_\phi(\varepsilon, x)$ where $\varepsilon \sim r(\varepsilon)$ & Separate randomness from parameters for gradients. \\
+\addlinespace
+\textbf{Gaussian Reparam} & $z = \mu(x) + \sigma(x) \odot \varepsilon$ \newline $\varepsilon \sim \mathcal{N}(0,I)$ & Standard reparameterization for Gaussian encoder. \\
+\addlinespace
+\textbf{Amortized VI} & Same $\phi, \theta$ for all data points & Encoder/decoder shared across dataset. \\
+\addlinespace
+\textbf{Change of Variables} & $q_\phi(z|x) = r(h^{-1}(z)) |\det J_h|^{-1}$ & Compute density under transformation. \\
+\bottomrule
+\end{longtable}
+
+
+\begin{multicols*}{3}
+
+\section*{Appendix}
+
+\subsection*{Appendix 1: Proofs}
+
+\subsubsection*{Chapter 6}
+
+\textit{Theorem 6.2: Universal representation for Boolean functions (Proof)}
+
+\subsection*{Appendix 2: Review}
+
+\begin{definition}[Eigenvalues and Eigenvectors (A.5)]
+For a square matrix $A$, a scalar $\lambda$ is an eigenvalue and $v \neq 0$ is an eigenvector if 
+\[
+\boxed{Av = \lambda v}
+\]
+
+\textbf{Diagonalizable:} $A$ is diagonalizable if $A = P \Lambda P^{-1}$ for a diagonal matrix $\Lambda$ of eigenvalues.
+\end{definition}
+
+\begin{definition}[The Trace Operator (A.3)]
+For a square matrix $A \in \mathbb{R}^{n \times n}$, the trace is the sum of diagonal elements: 
+\[
+\boxed{\text{tr}(A) = \sum_{i=1}^n A_{ii}}
+\]
+\begin{itemize}
+\item \textbf{Cyclic Property:} 
+\[
+\text{tr}(ABC) = \text{tr}(BCA) = \text{tr}(CAB)
+\]
+Invariant to cyclic permutations.
+\item \textbf{Frobenius Norm:} 
+\[
+\|A\|_F = \sqrt{\text{tr}(A^\top A)} = \sqrt{\sum \sigma_i^2}
+\]
+Used to measure reconstruction error in low-rank approximations.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Positive Semidefinite (PSD) Matrices (A.6)]
+A symmetric matrix $M \in \mathbb{R}^{n \times n}$ is \textbf{Positive Semidefinite (PSD)}, denoted $M \succeq 0$, if:
+\[
+\boxed{x^\top M x \ge 0, \quad \forall x \in \mathbb{R}^n}
+\]
+\begin{itemize}
+\item \textbf{Eigenvalues:} $M \succeq 0 \iff \lambda_i \ge 0$ for all $i$.
+\item \textbf{Gram Matrix:} $X^\top X$ is PSD. Basis of "Kernel Trick": $K_{ij} = \phi(x_i)^\top \phi(x_j)$.
+\end{itemize}
+\end{definition}
+
+\end{multicols*}
+\end{document}

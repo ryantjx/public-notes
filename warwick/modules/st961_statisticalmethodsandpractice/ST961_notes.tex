@@ -1,0 +1,2156 @@
+\documentclass[10pt]{article}
+
+\usepackage{st961_notes_style}
+
+% --- Environments (kept minimal/compact) ---
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}{Example}[section]
+
+\begin{document}
+
+% Narrow columns: disable paragraph indentation.
+\setlength{\parindent}{0pt}
+
+\begin{multicols*}{3}
+
+\textbf{Qs 1,2}: Transformation of variables and distributions, moment generating functions, sampling
+distributions, properties of point estimators, the Weak Law of Large Numbers, confidence intervals and how to compute them for the main distributions, MLEs and their asymptotic
+properties, sufficient statistics and the factorisation theorem, Cram\'er-Rao inequality, hypothesis testing, type I and II errors, Neyman-Pearson Lemma, UMP tests, simple and generalised
+likelihood ratio tests, Wilks’ Theorem.
+
+\textbf{Q3}: main assumptions of normal linear models, design matrix, normal equations, MLE and
+unbiased estimators for $\beta$ and $\sigma^2$, residuals and fitted values, reparameterisation of linear models, categorical variables, significance of coefficient of determination, significance of ResidSS,
+RegrSS, TotalSS.
+
+\textbf{Q4}: terms in EDM, variance function and reconstruction of EDM from it, unit deviance.
+
+\textbf{Qs 3,4}: interpretation of coefficients, interpretation of diagnostics, residual sum of squares/residual
+deviance, degrees of freedom in ANOVA, interpretation of R output (from summary(model) and
+anova(model1, model2)), AIC
+
+\section{Inference}
+
+\subsection{Sample Statistic}
+% For $i\in\{1,\dots,n\}$, let $X_i$ be a random variable denoting the $i$-th observation of a variable of interest. Under simple random sampling assumptions, the $X_i$ are independent and identically distributed.
+
+% Then their joint density $g$ can be characterized by a density function $f$ (the marginal density of each $X_i$):
+% \[
+% g(x_1, x_2, \ldots, x_n) = f(x_1)f(x_2)\cdots f(x_n) = \prod_{i=1}^n f(x_i).
+% \]
+
+\textbf{Sample statistic / estimator}
+
+To make inferences about a population parameter, we use sample data to form an estimate, called an estimator (sample statistic). For example, the \textbf{sample mean} estimates the population mean:
+\[
+\overline{X} = \frac{1}{n} \sum_{i=1}^{n} X_i.
+\]
+where $n$ is the sample size.
+
+% \textbf{Population mean (discrete reminder).}
+% For discrete $X$, $\mu_X = \sum_{j=1}^{N} x_j\, \mathbb{P}[X=x_j]$, where $N$ is the number of distinct values that $X$ can take.
+
+\subsection{Sampling Distribution}
+An estimator $\hat\theta$ is a function of random variables, hence $\hat\theta$ is itself a random variable. The probability distribution of an estimator is called its \textbf{sampling distribution}.
+
+\begin{proposition}[Distribution of Sample Mean]
+Let $\overline{X}$ denote the sample mean of a random sample of size $n$ from a normal distribution with mean $\mu$ and known variance $\sigma^2$. Then
+\[
+\overline{X} \sim N\!\left(\mu, \frac{\sigma^2}{n}\right).
+\]
+\end{proposition}
+
+\begin{theorem}[Central Limit Theorem (CLT)]
+Let $f$ be a density function with mean $\mu$ and known finite variance $\sigma^2$ for i.i.d. random variables. Let $\overline{X}$ be the sample mean of a random sample of size $n$ from $f$ and define
+\[
+Z_n = \frac{\overline{X} - \mathbb{E}[\overline{X}]}{\sqrt{\text{Var}(\overline{X})}} = \frac{\overline{X} - \mu}{\sigma/\sqrt{n}}.
+\]
+Then $Z_n \xrightarrow{d} \N(0,1)$ as $n\to\infty$.
+\end{theorem}
+
+\textbf{Proof sketch (as in notes).}
+
+\begin{itemize}
+	\item Get the first moment of $Z_n$.
+	\item Expand the first moment.
+	\item Take $\lim_{n\to\infty}$ to obtain the MGF of a standard normal.
+\end{itemize}
+
+\subsubsection{Derived Distributions}
+
+\textbf{1 Chi-squared ($\chi^2$).}
+
+If $X_1,\ldots,X_n$ is a random sample from $\N(\mu,\sigma^2)$, then
+\[
+\frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1}
+\]
+where $S^2 = \frac{1}{n-1} \sum_{i=1}^n (X_i - \overline{X})^2$.
+
+\begin{definition}[PDF of $\chi^2_k$]
+If a random variable has density
+\[
+f(x) = \frac{1}{2^{k/2}\Gamma(k/2)}\, x^{k/2 - 1} e^{-x/2},\quad x>0,
+\]
+then $X$ is defined to have a $\chi^2$ distribution with $k$ degrees of freedom, denoted $\chi^2_k$.
+\end{definition}
+
+Thus, $\chi^2_k$ is Gamma with parameters $\alpha=k/2$ and $\beta=2$, so
+\[
+\mathbb{E}[\chi^2_k]=k, \quad \text{Var}(\chi^2_k)=2k
+\]
+
+\[m_X(t)=\left(\frac{1}{1-2t}\right)^{k/2},\; t<\tfrac12.\]
+
+\textbf{Sum of chi-squared.}
+If $X_i\sim\chi^2_{r_i}$, then 
+
+\[\sum_i X_i \sim \chi^2_{\sum_i r_i}\]
+
+(proof via MGF product)
+
+\begin{theorem}[Sum of Squares of Independent Normals]
+If $X_i$ are independent normals with means $\mu_i$ and variances $\sigma_i^2$, then
+\[
+U = \sum_{i=1}^{n} \left(\frac{X_i - \mu_i}{\sigma_i}\right)^2 \sim \chi^2_n.
+\]
+\end{theorem}
+
+When you standardize independent normal random variables and sum their squares, you get a chi-squared distribution with degrees of freedom equal to the number of variables.
+
+\begin{corollary}[Special case: same distribution]
+If $X_i$ is a random sample from $\N(\mu,\sigma^2)$, then
+\[
+U = \sum_{i=1}^{n} \left(\frac{X_i - \mu}{\sigma}\right)^2 \sim \chi^2_n.
+\]
+\end{corollary}
+
+\begin{theorem}[Properties of $\chi^2_{n-1}$]
+If $X_1,\ldots,X_n$ are i.i.d. $\N(\mu,\sigma^2)$, then:
+\begin{enumerate}[label=\arabic*., leftmargin=*]
+	\item $\overline{X}$ and $\sum_{i=1}^{n} (X_i - \overline{X})^2$ are independent.
+	\item $\frac{\sum_{i=1}^{n} (X_i - \overline{X})^2}{\sigma^2}$ has a $\chi^2_{n-1}$ distribution.
+\end{enumerate}
+\textit{Proof: TO BE DONE}
+\end{theorem}
+
+\begin{corollary}[$\chi^2$ of sample variance]
+If $S^2 = \frac{1}{n-1} \sum_{i=1}^n (X_i - \overline{X})^2$ is the sample variance of a random sample of size $n$ from $\N(\mu,\sigma^2)$, then
+\[
+\frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1}.
+\]
+\end{corollary}
+
+\textbf{2 Student's $t$ distribution}
+
+Used when estimating the mean of a normal population when the sample size is small and $\sigma^2$ is unknown.
+
+\begin{definition}[PDF of Student's $t$]
+If $Z\sim\N(0,1)$ and $U\sim\chi^2_k$ are independent, then
+\[
+X = \frac{Z}{\sqrt{U/k}} \sim t_k.
+\]
+The density is
+\begin{align*}
+f(x) &= \frac{\Gamma\left(\frac{k+1}{2}\right)}{\Gamma\left(\frac{k}{2}\right)\sqrt{k\pi}} \frac{1}{\left(1+\frac{x^2}{k}\right)^{(k+1)/2}}, \\ 
+&\quad -\infty<x<\infty.
+\end{align*}
+\end{definition}
+
+MGF does not exist. Moments: $\mathbb{E}[X]=0$ for $k>1$, $\var(X)=\frac{k}{k-2}$ for $k>2$; moments of order $r$ exist only if $k>r$.
+
+\begin{theorem}[Asymptotic behaviour of $t$]
+As $k\to\infty$, the $t$ density approaches the standard normal density.
+\end{theorem}
+
+\textbf{Pooled variance (two-sample $t$ with equal variances).}
+Suppose
+\begin{align*}
+X_1,\ldots,X_{n_X} &\sim N(\mu_X,\sigma^2), \\
+Y_1,\ldots,Y_{n_Y} &\sim N(\mu_Y,\sigma^2),
+\end{align*}
+independent.
+\begin{itemize}
+	\item Step 1 (normality of difference):
+	\[
+	\overline{X} - \overline{Y} \sim N\!\left(\mu_X-\mu_Y,\; \frac{\sigma^2}{n_X}+\frac{\sigma^2}{n_Y}\right)
+	\]
+    \[
+	Z=\frac{(\overline{X}-\overline{Y})-(\mu_X-\mu_Y)}{\sigma\sqrt{\frac{1}{n_X}+\frac{1}{n_Y}}}\sim\N(0,1)
+	\]
+	\item Step 2 (pooled chi-square by sum-of-chisquared):
+	\[
+    \begin{aligned}
+        U &=\frac{(n_X-1)S_X^2}{\sigma^2}+\frac{(n_Y-1)S_Y^2}{\sigma^2} \\
+        &=\frac{(n_X-1)S_X^2+(n_Y-1)S_Y^2}{\sigma^2} \sim \chi^2_{n_X+n_Y-2}
+    \end{aligned}
+	\]
+	\item Step 3 (form $t$): with
+	\[
+	S_p^2 = \frac{(n_X - 1)S_X^2 + (n_Y - 1)S_Y^2}{n_X + n_Y - 2},
+	\]
+	we get
+	\[
+	T = \frac{(\overline{X}-\overline{Y})-(\mu_X-\mu_Y)}{S_p\sqrt{\frac{1}{n_X}+\frac{1}{n_Y}}} \sim t_{n_X+n_Y-2}.
+	\]
+\end{itemize}
+
+\textbf{3 $F$-distribution.}
+
+Used for inference about the ratio of two unknown population variances.
+
+\begin{definition}[PDF of $F$]
+If $U\sim\chi^2_m$ and $V\sim\chi^2_n$ are independent, then
+\[
+X=\frac{U/m}{V/n} \sim F_{m,n}.
+\]
+The density is
+\begin{multline*}
+f(x)=\frac{\Gamma\left(\frac{m+n}{2}\right)}{\Gamma\left(\frac{m}{2}\right)\Gamma\left(\frac{n}{2}\right)}\left(\frac{m}{n}\right)^{m/2} \\
+\times \frac{x^{m/2-1}}{\left(1+\frac{mx}{n}\right)^{(m+n)/2}},\quad x>0.
+\end{multline*}
+\textit{Proof: }$g(u,v)=u/v$ (see referenced theorem in prior notes).
+\end{definition}
+
+For two independent normal samples,
+\[
+\frac{S_X^2/\sigma_X^2}{S_Y^2/\sigma_Y^2} \sim F_{n_X-1,n_Y-1}.
+\]
+
+\subsection{Point Estimation}
+What is an ideal estimator? \textbf{Unbiased} and \textbf{consistent}.
+
+\subsubsection{Unbiasedness}
+\begin{definition}[Unbiasedness]
+Let $X$ have pdf $f(x;\theta)$ with $\theta\in\Omega\subset\mathbb{R}^p$. Let $X_1,\ldots,X_n$ be a random sample and let $\hat\theta$ be a statistic. Then $\hat\theta$ is an unbiased estimator of $\theta$ if
+\[
+\mathbb{E}[\hat\theta]=\theta,\qquad \forall\theta\in\Omega.
+\]
+\end{definition}
+
+If $\hat\theta$ is biased, define
+\[
+\mathrm{Bias}(\hat\theta)=\mathbb{E}[\hat\theta]-\theta.
+\]
+If $\mathrm{Bias}(\hat\theta)\to 0$ as $n\to\infty$, then $\hat\theta$ is asymptotically unbiased.
+
+\subsubsection{Consistency}
+\begin{definition}[Convergence in probability]
+Let $\{X_n\}$ be random variables and let $X$ be another random variable. We say $X_n\xrightarrow{p}X$ if for all $\epsilon>0$,
+\[
+\lim_{n\to\infty}\mathbb{P}(|X_n-X|\ge \epsilon)=0.
+\]
+\end{definition}
+
+\begin{definition}[Consistent estimator]
+An estimator $\hat\theta$ is consistent for $\theta$ if
+\[
+\hat\theta\xrightarrow{p}\theta,\quad \forall\theta\in\Omega.
+\]
+\end{definition}
+
+\begin{theorem}[Weak Law of Large Numbers (WLLN)]
+Let $X_1,\ldots,X_n$ be i.i.d. with mean $\mu$. Then $\overline{X}\xrightarrow{p}\mu$ as $n\to\infty$.
+\end{theorem}
+
+i.e. As sample size increases, the sample mean gets closer and closer to the true population mean, with probability approaching 1.
+
+\underline{Proof}
+
+Assume $\text{Var}(X_i)=\sigma^2<\infty$. Then $\mathbb{E}[\overline{X}]=\mu$ and $\text{Var}(\overline{X})=\sigma^2/n$. By Chebyshev, for $\epsilon>0$,
+\[
+\mathbb{P}(|\overline{X}-\mu|\ge \epsilon) \le \frac{\text{Var}(\overline{X})}{\epsilon^2} = \frac{\sigma^2}{n\epsilon^2}.
+\]
+
+\begin{theorem}[Continuous Mapping Theorem]
+Suppose $X_n\xrightarrow{p}a$ and $g$ is continuous at $a$. Then $g(X_n)\xrightarrow{p}g(a)$.
+\end{theorem}
+
+\underline{Proof}
+
+Let $\epsilon>0$. Continuity gives $\delta>0$ such that $|x-a|<\delta\Rightarrow |g(x)-g(a)|<\epsilon$. Hence
+\[
+\mathbb{P}(|g(X_n)-g(a)|\ge \epsilon) \le \mathbb{P}(|X_n-a|\ge \delta)\to 0.
+\]
+
+Consequences: if $X_n\xrightarrow{p}a$, then $X_n^k\xrightarrow{p}a^k$, $1/X_n\xrightarrow{p}1/a$ (if $a\ne0$), and $\sqrt{X_n}\xrightarrow{p}\sqrt{a}$.
+
+Using this, one can show $S^2\xrightarrow{p}\sigma^2$:
+\[
+\begin{aligned}
+    S^2 &= \frac{1}{n-1} \sum_{i=1}^n (X_i-\overline{X})^2 \\
+    &= \frac{n}{n-1}\left(\frac{1}{n}\sum_{i=1}^n X_i^2 - \overline{X}^2\right) \\
+    &\xrightarrow{p} \mathbb{E}[X^2]-\mu^2 = \sigma^2.
+\end{aligned}
+\]
+
+\begin{definition}[Consistency in mean squared error (MSE)]
+If $\hat\theta$ estimates $\theta$, define
+\[
+\mathrm{MSE}(\hat\theta) = \mathbb{E}\big[(\hat\theta-\theta)^2\big].
+\]
+We say $\hat\theta$ is consistent in MSE if $\mathrm{MSE}(\hat\theta)\to 0$ as $n\to\infty$.
+\end{definition}
+
+\textit{Remark (as in notes).}
+By (a Chebyshev-style bound),
+\[
+\mathbb{P}(|\hat\theta-\theta|\ge \epsilon) \le \frac{\mathrm{MSE}(\hat\theta)}{\epsilon^2},
+\]
+so consistency in MSE implies consistency in probability.
+
+\textbf{MSE example (variance estimators).}
+Let $X_1,\ldots,X_n$ have mean $\mu$ and variance $\sigma^2$. Consider
+\[
+\hat\sigma^2 = \frac{1}{n} \sum_{i=1}^{n} (X_i-\overline{X})^2, \quad
+S^2 = \frac{1}{n-1} \sum_{i=1}^{n} (X_i-\overline{X})^2.
+\]
+Then
+\[
+\mathrm{MSE}(\hat\sigma^2)=\frac{2(n-1)}{n^2}\sigma^4, \quad
+\mathrm{MSE}(S^2)=\frac{2}{n-1}\sigma^4,
+\]
+so $\mathrm{MSE}(\hat\sigma^2) < \mathrm{MSE}(S^2)$ for $n>1$.
+
+\subsection{Interval Estimation}
+When a sample is drawn, it is unlikely that a point estimate $\hat\theta$ equals the true parameter $\theta$ (for continuous $X$, typically $\mathbb{P}[\hat\theta=\theta]=0$). Instead, we construct \textbf{confidence intervals}.
+
+\begin{definition}[Confidence interval]
+Let $X_1,\ldots,X_n$ be a random sample from $f(x;\theta)$ with $\theta\in\Omega\subset\mathbb{R}^p$. Let $L(X_1,\ldots,X_n)$ and $U(X_1,\ldots,X_n)$ satisfy
+\[
+\mathbb{P}(L \le \theta \le U) = 1-\alpha,\qquad \forall\theta\in\Omega,
+\]
+where $0<\alpha<1$. Then $(L,U)$ is a $100(1-\alpha)\%$ confidence interval for $\theta$.
+\end{definition}
+
+\textbf{Generic CI recipe.}
+\begin{enumerate}[label=\arabic*.]
+	\item Choose a statistic to estimate the parameter.
+	\item Identify (or approximate) its sampling distribution.
+	\item Find bounds giving probability $1-\alpha$.
+	\item Invert to get an interval for the parameter.
+\end{enumerate}
+
+\subsubsection{CIs based on the CLT}
+Suppose we are interested in population mean $\mu$ and we wish to use sample mean $\overline{X} \sim (\mu, \sigma^2/n)$ as an estimator for $\mu$, CLT gives
+\[
+Z_n = \frac{\overline{X}-\mu}{\sigma/\sqrt{n}} \xrightarrow{d} \N(0,1).
+\]
+Thus, the (approx.) $100(1-\alpha)\%$ CI for $\mu$ (known $\sigma^2$) is
+\[
+\overline{X} \pm z_{\alpha/2}\,\frac{\sigma}{\sqrt{n}}
+\]
+where $\mathbb{P}(Z>z_{\alpha/2})=\alpha/2$.
+If $\sigma^2$ is unknown, estimate with $S$ and use
+\[
+\frac{\sqrt{n}(\overline{X}-\mu)}{S} \xrightarrow{d} \N(0,1), \quad \text{giving} \quad
+\overline{X} \pm z_{\alpha/2}\,\frac{S}{\sqrt{n}}.
+\]
+
+where $\frac{S}{\sqrt{n}}$ is the \textbf{standard error} of $\overline{X}$.
+
+\textit{Justification:} By Continuous Mapping Theorem, $S^2\xrightarrow{p}\sigma^2 \Rightarrow S\xrightarrow{p}\sigma$. Thus $\frac{\sqrt{n}(\overline{X}-\mu)}{\sigma}\xrightarrow{d}\N(0,1)$ and $\frac{\sigma}{S}\xrightarrow{p}1$ together imply $\frac{\sqrt{n}(\overline{X}-\mu)}{S}\xrightarrow{d}\N(0,1)$ (by Slutsky).
+
+\textit{Note:} Larger $n$ gives narrower CIs; larger variance gives wider CIs.
+
+\textbf{Common CLT-based CIs.}
+\begin{itemize}
+	\item \textbf{Mean:}
+	\[\overline{X} \pm z_{\alpha/2}\frac{S}{\sqrt{n}}.\]
+	\item \textbf{Proportion ($X\sim\mathrm{Bern}(p)$):} with $\hat p=\overline{X}$,
+	\[\hat p \pm z_{\alpha/2}\sqrt{\frac{\hat p(1-\hat p)}{n}}.\]
+	\item \textbf{Difference in means ($\Delta=\mu_X-\mu_Y$):}
+	\[(\overline{X}-\overline{Y}) \pm z_{\alpha/2}\sqrt{\frac{S_X^2}{n_X}+\frac{S_Y^2}{n_Y}}.\]
+	\item \textbf{Difference in proportions ($\Delta=p_X-p_Y$):}
+	\[(\hat p_X-\hat p_Y) \pm z_{\alpha/2}\sqrt{\frac{\hat p_X(1-\hat p_X)}{n_X}+\frac{\hat p_Y(1-\hat p_Y)}{n_Y}}.\]
+\end{itemize}
+
+\subsubsection{CIs for normal populations - Special Case}
+
+
+\textbf{Normal distribution. Unknown mean, variance.}
+If $X_1,\ldots,X_n\sim\N(\mu,\sigma^2)$, 
+\[
+T = \frac{\sqrt{n}(\overline{X}-\mu)}{S} \sim t_{n-1}
+\]
+then the exact $100(1-\alpha)\%$ CI for $\mu$ is
+\[
+\overline{X} \pm t_{n-1,\alpha/2}\frac{S}{\sqrt{n}}.
+\]
+
+\textbf{Difference in means, equal variances}
+
+If two independent samples from populations with common unknown $\sigma^2$,
+\[
+X_1, \ldots, X_{n_X} \sim N(\mu_X, \sigma^2) \quad
+Y_1, \ldots, Y_{n_Y} \sim N(\mu_Y, \sigma^2)
+\]
+
+\[
+(\overline{X}-\overline{Y}) \pm t_{n_X+n_Y-2,\alpha/2}\,\sqrt{S_p^2\left(\frac{1}{n_X}+\frac{1}{n_Y}\right)}.
+\]
+
+\textbf{Variance of a normal population}
+
+If $X_1,\ldots,X_n$ are i.i.d. normal with unknown $\mu$ and $\sigma^2$,
+\[
+Q=\frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1}.
+\]
+So an exact $100(1-\alpha)\%$ CI for $\sigma^2$ is
+\[
+\left(\frac{(n-1)S^2}{\chi^2_{n-1,1-\alpha/2}},\;\frac{(n-1)S^2}{\chi^2_{n-1,\alpha/2}}\right).
+\]
+\textit{Note: }$\chi^2$ is right-skewed, so the CI is not symmetric.
+
+\textbf{Ratio of variances (two normal populations)}
+
+If two independent normal samples,
+\[
+Q=\frac{S_X^2/\sigma_X^2}{S_Y^2/\sigma_Y^2} \sim F_{n_X-1,n_Y-1}.
+\]
+An exact CI for $\sigma_X^2/\sigma_Y^2$ is
+\[
+\left(\frac{S_X^2}{S_Y^2}\cdot\frac{1}{F_{n_X-1,n_Y-1,\alpha/2}},\;\frac{S_X^2}{S_Y^2}\cdot F_{n_X-1,n_Y-1,\alpha/2}\right).
+\]
+\textit{Note: }not symmetric due to $F$ asymmetry.
+
+\section{Maximum Likelihood Estimation (MLE)}
+\subsection{Definition}
+Given that we have the joint density of a random sample $X_1,\ldots,X_n$ from $f(x;\theta)$, the joint density, and hence the \textbf{likelihood function}, is
+\[
+L(\theta | \mathbf{x}) = f(\mathbf{x}; \theta) = \prod_{i=1}^n f(x_i; \theta).
+\]
+or log-likelihood
+\[
+\ell(\theta | \mathbf{x}) = \ln L(\theta | \mathbf{x}) = \sum_{i=1}^n \ln f(x_i; \theta).
+\]
+The \textbf{maximum likelihood estimator (MLE)} $\hat{\theta}$ is the value of $\theta$ that maximizes $L(\theta | \mathbf{x})$ (or equivalently $\ell(\theta | \mathbf{x})$ because log is a monotonic function).
+
+We do not need the entire sample in order to learn available information about the parameter $\theta$. So if $\hat{\theta}$ (the MLE) is a sufficient statistic for $\theta$, then it contains all the information about $\theta$ that is available from the sample.
+
+\begin{definition}
+	[Sufficient Statistic]
+	A statistic $T(\mathbf{X})$ is a sufficient statistic for parameter $\theta$ if the conditional distribution of the sample $\mathbf{X}$ given the statistic $T(\mathbf{X})$ does not depend on $\theta$. i.e. $\mathbf{X} | T(\mathbf{X})$ is independent of $\theta$.
+\end{definition}
+
+\begin{definition}
+	[Factorization Theorem]
+	Let $f(\mathbf{x}; \theta)$ be the joint pdf of a random sample $\mathbf{X}$ from a distribution with parameter $\theta$. A statistic $T(\mathbf{X})$ is sufficient for $\theta$ if and only if there exist functions $g(t; \theta)$ and $h(\mathbf{x})$ such that
+	\[
+	f(\mathbf{x}; \theta) = g(T(\mathbf{x}); \theta) h(\mathbf{x})
+	\]
+\end{definition}
+
+\begin{example}
+	[Normal Distribution]
+	Suppose we have a random sample $X_1, X_2, \ldots, X_n$ from a normal distribution with unknown mean $\mu$ and known variance $\sigma^2$. The joint pdf is
+	\[
+	\begin{aligned}
+	f(\mathbf{x}; \mu) &= \prod_{i=1}^{n} f(x_i; \mu) = \prod_{i=1}^{n} \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x_i - \mu)^2}{2\sigma^2}\right) \\ 
+	&= \left(2\pi\sigma^2\right)^{-n/2} \\ &\exp\left(-\frac{1}{2\sigma^2} \sum_{i=1}^{n} (x_i - \bar{x})^2 + n(\bar{x} - \mu)^2\right) \\
+	&= h(\mathbf{x}) g(\bar{x}; \mu)
+	\end{aligned}
+	\]
+	where $g$ contains the unknown parameter $\mu$ and only depends on the data through the sample mean $T(\mathbf{x}) = \bar{x}$. Thus, by the factorization theorem, $T(\mathbf{x}) = \bar{x}$ is a sufficient statistic for $\mu$.
+\end{example}
+
+\subsection{Cramér-Rao Inequality and Lower Bound}
+\begin{theorem}
+	[Cramér-Rao Inequality]
+	Let $X_1, X_2, \ldots, X_n$ be a random sample from a distribution with pdf $f(x; \theta)$, where $\theta$ is a scalar parameter. Under regularity conditions, for any unbiased estimator $\hat{\theta}$ of $\theta$,
+	\[
+	\var(\hat{\theta}) \geq \frac{1}{nI(\theta)} \text{ for a sample of size  } n.
+	\]
+	which is known as the \textbf{Cramér-Rao lower bound (CRLB)} and $I(\theta)^{-1}$ is the minimum variance that any unbiased estimator of $\theta$ can achieve. The $I(\theta)$ 
+	\[
+	I(\theta) = \mathbb{E}\left[\left(\frac{\partial \ln L(\theta; \mathbf{x})}{\partial \theta} \right)^2\right] = n\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta^2} \right].
+	\]
+	which is the \textbf{Fisher information of $\boldsymbol{\theta}$}, the measure of information that the observable data $\mathbf{X}$ carries about the unknown parameter $\theta$.
+\end{theorem}
+
+\textit{Proof: TO REVIEW. In Notes / Textbook}
+
+Remarks:
+\begin{itemize}
+	\item Larger $I(\theta)$ means more information a typical sample provides about $\theta$, hence smaller variance of any unbiased estimator.
+	\item An unbiased estimator that attains the CRLB is called an \textbf{efficient estimator}.
+	\item Cramer Rao inequality holds for discrete random variables, but likelihood function must be differentiable in $\theta$.
+\item $\partial \ell / \partial \theta$ is called the \textbf{score function}, which is the change in log-likelihood with respect to $\theta$. The Fisher information is the \textbf{variance} of the score function.
+\end{itemize}
+
+\begin{example}
+	[Normal Distribution with unknwon $\mu$]
+	Suppose we have a random sample $X_1, X_2, \ldots, X_n$ from a normal distribution with unknown mean $\mu$ and known variance $\sigma^2$. The likelihood function is
+	\[
+	\ell (\mu; \mathbf{x}) = -\frac{n}{2} \ln(2\pi\sigma^2) - \frac{1}{2\sigma^2} \sum_{i=1}^{n} (x_i - \mu)^2.
+	\]
+	\[
+	\frac{\partial \ell}{\partial \mu} = \frac{n}{\sigma^2} (\bar{\mathbf{x}} - \mu)
+	\]
+	Therefore $\hat{\mu} = \bar{X}$ is the MLE for $\mu$. The Fisher information is
+	\begin{align*}
+	I(\mu) &= \mathbb{E}\left[\left(\frac{\partial \ell}{\partial \mu} \right)^2\right] = \frac{n^2}{\sigma^4} \mathbf{E}\left[(\bar{X} - \mu)^2\right] \\
+	&= \frac{n^2}{\sigma^4} \cdot \frac{\sigma^2}{n} = \frac{n}{\sigma^2}.
+	\end{align*}
+	By the Cramér-Rao inequality, for any unbiased estimator $\tilde{\mu}$ of $\mu$,
+	\[
+	\var(\tilde{\mu}) \geq \frac{\sigma^2}{n}.
+	\]
+	which is attained by the MLE $\hat{\mu} = \bar{X}$. Thus, $\hat{\mu}$ is an efficient estimator for $\mu$.
+\end{example}
+
+\textit{Exercise (TO BE DONE)}: Show that $I(\theta)$ can also be expressed in the more useful form $I(\theta) = - \mathbb{E}[\partial^2 \ell / \partial \theta^2]$. Show that the MLE estimator of the parameter $\lambda$ of a Poisson distribution is an efficient estimator.
+
+\subsection{Properties of MLEs}
+\begin{theorem}
+	Suppose $\theta$ and $\phi$ represent two alternative parameterizations of the same model, related by a one-to-one differentiable function $\phi = g(\theta)$. Then we can write
+	\[
+	\phi = g(\theta) \quad \theta = g^{-1}(\phi).
+	\]
+	If $\hat{\theta}$ is the MLE of $\theta$, then the MLE of $\phi$ is
+	\[
+	\hat{\phi} = g(\hat{\theta}) \quad \hat{\theta} = g^{-1}(\hat{\phi}).
+	\]
+\end{theorem}
+
+\begin{corollary}
+	[Invariance Property of MLEs]
+	If $\hat{\theta}$ is the MLE of $\theta$ and $g(\cdot)$ is a one-to-one function, then the MLE of $g(\theta)$ is $g(\hat{\theta})$.
+\end{corollary}
+
+\textit{Example (TO BE DONE)}: Normal distribution with unknown mean and variance and Poisson distribution.
+
+\begin{lemma}
+	Suppose there exists an unbiased estimator $\tilde{\theta}$ that attains the Cramér-Rao lower bound. Suppose that the MLE $\hat{\theta}$ is a solution to $\partial \ell / \partial \theta = 0$. Then $\hat{\theta} = \tilde{\theta}$; that is, the \textbf{MLE is the unique unbiased estimator that attains the Cramér-Rao lower bound, and is therefore an efficient estimator}.
+\end{lemma}
+
+\begin{lemma}
+	Under weak regularity conditions, the MLE $\hat{\theta}$ is a consistent estimator of $\theta$ and is \textbf{asymptotically normal}: $\hat{\theta} \xrightarrow{d} N(\theta, 1/I(\theta))$ as $n \to \infty$.
+\end{lemma}
+
+\subsection{MLE for Multi-parameter Case}
+Under regularity conditions, the MLE $\hat{\theta}$ solves the vector of equations $\nabla_\theta \ell(\theta | \mathbf{x}) = \mathbf{0}$.
+\begin{theorem}[Properties of MLEs - Multi-parameter]
+	The following properties are:
+	\begin{enumerate}
+		\item \textbf{Invariance property}: Let $\phi = g(\theta)$, then the MLE of $\phi$ is $\hat{\phi} = g(\hat{\theta})$.
+		\item \textbf{Consistency}: $\nabla_\theta \ell(\theta | \mathbf{x}) = \mathbf{0}$ has a solution $\hat{\theta}$ such that $\hat{\theta} \xrightarrow{p} \theta$ as $n \to \infty$.
+		\item \textbf{Asymptotic normality}: $(\hat{\theta} - \theta) \xrightarrow{d} N(\theta, \mathbf{I}_\theta^{-1})$ as $n \to \infty$, where $\mathbf{I}_\theta$ is the Fisher information matrix.
+		\[
+		I_{ii}(\theta) = \var\left[\frac{\partial \ell}{\partial \theta_i}\right] = - \mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta_i^2}\right]
+		\]
+		\[
+		I_{jk}(\theta) = \text{Cov}\left(\frac{\partial \ell}{\partial \theta_j}, \frac{\partial \ell}{\partial \theta_k}\right) = - \mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta_j \partial \theta_k}\right]
+		\]
+	\end{enumerate}
+\end{theorem}
+
+\textit{Exercise (TO BE DONE)}: Proof multiparameter case equations. Find MLE and Fisher information where f is normal with parameter vector $\theta = (\mu, \sigma)^\top$.
+
+Remarks:
+\begin{itemize}
+	\item Cramér-Rao inequality in multiparameter case: $\text{Var}[{\hat{\theta}_j}] \geq [\mathbf{I}(\theta)]_{jj}^{-1}$
+	\item $\theta_j$ are asymptotically efficient estimators. $(\hat{\theta}_j - \theta_j) \xrightarrow{d} N(0, [\mathbf{I}(\theta)]_{jj}^{-1})$ 
+\end{itemize}
+
+\begin{theorem}
+	Let $\mathbf{g}$ be a transformation $\mathbf{g}(\theta) = (g_1(\theta), \ldots, g_k(\theta))^\top$ and that $k \times p$ matrix $\mathbf{G}(\theta)$ is defined as
+	\[
+	\mathbf{G}(\theta) = \left[\frac{\partial g_i}{\partial \theta_j}\right]_{i=1,\ldots,k; j=1,\ldots,p}.
+	\]
+	has continuous first partial derivatives. Then the MLE of $\eta = \mathbf{g}(\theta)$ is $\hat{\eta} = \mathbf{g}(\hat{\theta})$ and its asymptotic distribution is
+	\[
+	(\hat{\eta} - \eta) \xrightarrow{d} N(\mathbf{0}, \mathbf{G}(\theta) \mathbf{I}_\theta^{-1} \mathbf{G}(\theta)^\top).
+	\]
+\end{theorem}
+
+\textit{Exercise (TO BE DONE)}: Use the thoerem above to find asymptotic variance of the MLE of $\hat{\sigma}^2$ for transformation $\sigma^2 = g(\mu, \sigma) = \sigma^2$.
+
+\begin{example}
+	For the normal distribution,
+	\begin{enumerate}
+		\item MLE $\mu$ is an efficient estimator of $\mu$ with variance
+		\[
+		\var(\hat{\mu}) = \frac{\sigma^2}{n}.
+		\]
+		\item MLE $\hat{\sigma}^2$ is an asymptotically efficient estimator of $\sigma^2$ with asymptotic variance
+		\[
+		\var[\hat{\sigma}^2] = \var\left(\frac{\sigma^2}{n}\right)^2 \var[V] = \frac{2\sigma^4(n-1)}{n^2}
+		\]
+		where $V = \sum_{i=1}^{n} \left( \frac{X_i - \bar{X}}{\sigma} \right)^2=  \frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1}$. Note that this is smaller than Cramer-Rao lower bound for unbiased estimators, which is $\frac{2\sigma^4}{n-1}$, but this does not apply because $\hat{\sigma}^2$ is biased.
+
+		The alternative estimator $s^2$ is unbiased with variance
+		\[
+		\var(S^2) = \frac{n}{n-1}^2 \var[{\hat{\sigma}^2}] = \frac{2\sigma^4}{n-1}
+		\]
+	\end{enumerate}
+\end{example}
+
+\subsection{Computation of MLEs - Not tested, skipped for now.}
+
+\section{Hypothesis Testing}
+
+\begin{enumerate}
+	\item \textbf{Hypothesis Test}: procedure for testing a claim about a population parameter based on sample data.
+	\item \textbf{Null Hypothesis} ($H_0$): default assumption about a population parameter.
+	\item \textbf{Alternative Hypothesis} ($H_a$): claim we want to test against the null hypothesis.
+	\item \textbf{Type I Error}: reject $H_0$ when it is true (\textbf{false positive}). 
+	\item \textbf{Type II Error}: fail to reject $H_0$ when $H_0$ is false (\textbf{false negative}).
+\end{enumerate}
+
+% \noindent\textbf{Decision Matrix:}
+
+{\footnotesize
+\begin{center}
+\begin{tabular}{|l|c|c|}
+\hline
+ & $H_0$ True & $H_0$ False \\
+\hline
+Reject & Type I ($\alpha$) & Correct ($\beta$) \\
+\hline
+Keep & Correct ($1-\alpha$) & Type II ($1-\beta$) \\
+\hline
+\end{tabular}
+\end{center}
+}
+
+\subsection{Simple Hypothesis Tests}
+\begin{enumerate}
+	\item \textbf{Simple Hypothesis}: $H_k: \theta = \theta_k$ where $\theta$ parameterizes the distribution of the data.
+	\item \textbf{Composite Hypothesis}: $H_k: \theta \in \Theta_k$ where $\Theta_k$ is a subset of the parameter space $\Theta$.
+	\item \textbf{Simple Hypothesis Test}: Test $H_0: \theta = \theta_0$ vs. $H_a: \theta = \theta_a$
+	\item \textbf{Test of Size, $\alpha$}: A test which rejects $H_0$ iff $\mathbf{x} \in C_\alpha$ where $\mathbb{P}(\mathbb{X} \in C_\alpha | H_0 \text{ is true}) = \alpha$. Also called the \textbf{probability of Type I error}.
+	\item \textbf{Critical Region, $C_\alpha$}: Subset of sample space $\Omega_X$ of X such that if $\mathbf{x} \in C_\alpha$, we reject $H_0$.
+	\item \textbf{Power Function, $\beta(\theta)$}: $\beta(\theta) = \mathbb{P}(\mathbf{X} \in C_\alpha | \theta)$, the probability of rejecting $H_0$ when the true parameter is $\theta$. Power of a simple test is $\beta = \beta(\theta_a)$ i.e. the probability of correctly rejecting $H_0$ when $H_0$ is not true ($H_a$ is true). Type II error probability is $1 - \beta$.
+\end{enumerate}
+
+\begin{definition}
+	[Simple Likelihood Ratio Test]
+	Defining $H_0: \theta = \theta_0$ and $H_a: \theta = \theta_a$, the likelihood ratio test rejects $H_0$ iff $\mathbf{x} \in C_\alpha$ where
+	\[
+	C_\alpha = \left\{ \mathbf{x} \bigg| \frac{L(\theta_a | \mathbf{x})}{L(\theta_0 | \mathbf{x})} > A_\alpha \right\}
+	\]
+	where $L$ is the likelihood function and $A_\alpha$ is chosen such that the test has size $\alpha$. $\lambda(\mathbf{x}) = \frac{L(\theta_a | \mathbf{x})}{L(\theta_0 | \mathbf{x})}$ is called the \textbf{likelihood ratio}.
+\end{definition}
+
+\begin{theorem}
+	[Neyman-Pearson Lemma]
+	Let $X_1, X_2, \ldots, X_n$ with joint pdf $f(\mathbf{x}; \theta)$. Consider testing the simple hypotheses $H_0: \theta = \theta_0$ vs. $H_a: \theta = \theta_a$. Then, among all tests of size $\alpha$, the likelihood ratio test has the highest power $\beta = \beta(\theta_a)$.
+\end{theorem}
+
+\subsection{Simple Null, Composite Alternative: The Likelihood Ratio Test}
+
+\begin{definition}
+	[UMP Test]
+	A hypothesis test is called a \textbf{uniformly most powerful (UMP) test} of $H_0: \theta = \theta_0$ vs. $H_a: \theta \in \Theta_a$ if for every $\theta_a \in \Theta_a$, if 
+	\begin{enumerate}
+		\item There exists a critical region $C_\alpha$ corresponding to test of size $\alpha$ not depending on $\theta_a$.
+		\item For all values of $\theta_a \in \Theta_a$, the critical region $C_\alpha$ gives the highest power among all tests of size $\alpha$, i.e. $\beta(\theta_a) \geq \beta^*(\theta_a)$ where $\beta^*(\theta_a)$ for every $\beta^*$ corresponding to any other test of size $\alpha$.
+	\end{enumerate}
+	Note: If UMP test exists, it is the most appropriate. It often does not exist.
+\end{definition}
+
+\textit{Exercise (TO BE DONE)}: 
+\begin{enumerate}
+	\item Find UMP test of $H_0: \sigma^2 = 1$ vs. $H_a: \sigma^2 > 1$
+	\item Find UMP test of $H_0: \sigma^2 = 1$ vs. $H_a: \sigma^2 < 1$
+	\item Show that no UMP test of $H_0: \sigma^2 = 1$ vs. $H_a: \sigma^2 \neq 1$ exists
+\end{enumerate}
+
+\subsection{Composite Hypothesis Testing: The Generalized Likelihood Ratio Test}
+\begin{definition}
+	[Generalized Likelihood Ratio Test]
+	A \textbf{likelihood ratio test} rejects $H_0: \theta \in \Theta_0$ in favor of $H_a: \theta \in \Theta_a$ iff $\mathbf{x} \in C_\alpha$ where $\lambda$ is the \textbf{generalized likelihood ratio} defined as
+	\[
+	\lambda(\mathbf{x}) = \frac{L(\hat{\theta} | \mathbf{x})}{L(\hat{\theta}_0 | \mathbf{x})} > \lambda
+	\]
+	where $\hat{\theta}$ and $\hat{\theta}_0$ is the MLE of $\theta$ over the entire parameter space $\Theta$ and $\Theta_0$ respectively. For some $\lambda(\mathbf{x}) > 1$ and fixed so that $\sup_{\theta \in \Theta_0} \mathbb{P}(\lambda(\mathbf{X}) > \lambda | \theta) = \alpha$, where $\alpha$ is the size of the test. An equivalent term is the \textbf{log-likelihood ratio test statistic} defined as
+	\[
+	r(\mathbf{x}) = \ell(\hat{\theta} | \mathbf{x}) - \ell(\hat{\theta}_0 | \mathbf{x}) > \ln \lambda
+	\]
+	where $\alpha = \sup_{\theta \in \Theta_0} \mathbb{P}(r(\mathbf{X}) > \ln \lambda | \theta)$.
+\end{definition}
+
+\begin{theorem}
+	[Wilks’ Theorem]
+	Let $X_1, X_2, \ldots, X_n \sim^{i.i.d.} f(x; \theta)$, where $\theta \in \Theta$, and let $r(\mathbf{X}) = \ell(\hat{\theta}) - \ell(\hat{\theta}_0)$, the log-likelihood ratio test statistic. Then under the null hypothesis $H_0: \theta \in \Theta_0$ (and under regularity conditions of pdf/pmf), the distribution of $2r(\mathbf{X})$ converges to a chi-squared distribution with degrees of freedom equal to the difference in $\dim(\Theta) - \dim(\Theta_0)$ as $n \to \infty$.
+\end{theorem}
+
+So we have $n$ iid trials, each of which produces outcome $i$ with probability $\theta_i$ and $x_i$ number of times outcome $i$ is observed.
+
+\subsection{Multinomial Distribution and \texorpdfstring{$\chi^2$}{chi-square} tests}
+Multinomial distribution is defined as 
+\[
+f(x_1, x_2, \ldots, x_k; n, \theta_1, \theta_2, \ldots, \theta_k) = \frac{n!}{\prod_{j=1}^{n} x_j!} \prod_{i=1}^{k} \theta_i^{x_i}
+\]
+where $\sum_{i=1}^{k} x_i = n$ and $\sum_{i=1}^{k} \theta_i = 1$.
+
+Exercise (TO BE DONE): Derive the MLE for multinomial distribution. 3.6.1, 3.6.2
+
+\subsubsection{Chi-Squared Tests}
+\begin{definition}
+	[Chi-Squared Goodness-of-Fit Test]
+	\[
+	X^2 = \sum_{i=1}^{k} \frac{(O_i - E_i)^2}{E_i}
+	\]
+	where $O_i$ is the observed frequency for category $i$ and $E_i$ is the expected frequency for category $i$ under the null hypothesis. 
+\end{definition}
+
+Under $H_0$, $X^2 \sim \chi^2_{k-1}$ approximately for large $n$, where $k$ is the number of categories and $1$ is the number of estimated parameters under $H_0$ (since $\sum \theta_i = 1$).
+
+\begin{example}
+	[Contingency Table and Test of Independence]
+	In a contingency table with $r$ rows and $c$ columns, the null hypothesis is $H_0$: the two categorical variables are independent and the alternative hypothesis is $H_1$ the variables are not independent.. Under $H_0$, the test statistic is
+	\[
+	X^2 = \sum_{i=1}^{r} \sum_{j=1}^{c} \frac{(Observed_{ij} - Expected_{ij})^2}{Expected_{ij}}
+	\]
+	Under $H_0$, $X^2 \sim \chi^2_{(r-1)(c-1)}$ approximately for large $n$.
+\end{example}
+
+\subsection{Equivalence between Hypothesis Testing and Confidence Intervals}
+% To sample from a normal distribution with unknown mean $\mu$ and known variance $\sigma^2$, the $100(1-\alpha)\%$ confidence interval for $\mu$ is
+% \[
+% \overline{X} \pm z_{\alpha/2} \frac{\sigma}{\sqrt{n}}.
+% \]
+% This is equivalent to testing the two-sided hypothesis $H_0: \mu = \mu_0$ vs. $H_a: \mu \neq \mu_0$ at significance level $\alpha$. We reject $H_0$ if $\mu_0$ is not in the confidence interval.
+% \[
+% C_\alpha = \big\{ \mathbf{x} : |\bar{x} - \mu_0| > z_{\alpha / 2}\frac{\sigma}{\sqrt{n}} \big\}
+% \]
+\begin{theorem}
+	For each $\theta_0 \in \Theta$ let $C_\alpha(\mathbf{x})$ be a rejection region of level $\alpha$ test for $H_0: \theta = \theta_0$. For each $\mathbf{x}$ in the sample space, define a set in the parameter space as
+	\[
+	I(\mathbf{x}) = \{ \theta_0 \in \Theta : \mathbf{x} \notin C_\alpha(\theta_0) \}.
+	\]
+	Then the random set $I(\mathbf{X})$ is a $1-\alpha$ confidence set for $\theta$. Conversely, let $I(\mathbf{x})$ be a $1-\alpha$ confidence set for $\theta$. For each $\theta_0 \in \Theta$, define a rejection region as
+	\[
+	C_\alpha(\theta_0) = \{ \mathbf{x} : \theta_0 \notin I(\mathbf{x}) \}.
+	\]
+	Then $C_\alpha(\theta_0)$ is the critical region of level $\alpha$ test for $H_0: \theta = \theta_0$.
+\end{theorem}
+
+\begin{example}
+[Normal Distribution with unknown mean and known variance]
+Recall that for a normal distribution with unknown mean $\mu$ and known variance $\sigma^2$, the $100(1-\alpha)\%$ confidence interval for $\mu$ is
+\[
+\overline{X} \pm z_{\alpha/2} \frac{\sigma}{\sqrt{n}}.
+\]
+This is equivalent to testing the two-sided hypothesis $H_0: \mu = \mu_0$ vs. $H_a: \mu \neq \mu_0$ at significance level $\alpha$. We reject $H_0$ if $\mu_0$ is not in the confidence interval.
+\[
+C_\alpha = \big\{ \mathbf{x} : |\bar{x} - \mu_0| > z_{\alpha / 2}\frac{\sigma}{\sqrt{n}} \big\}
+\]
+\end{example}
+
+
+\section{NLM: Linear Models}
+
+\subsection{Linear Model}
+A normal linear model (NLM) is defined as
+\[
+Y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \ldots + \beta_p x_p + \varepsilon = X\beta + \varepsilon
+\]
+where we assume $\varepsilon \sim N(\mathbf{0}, \sigma^2 \mathbf{I}_n)$. The shape is 
+\[
+\begin{bmatrix}
+y_1 \\
+y_2 \\
+y_3 \\
+\vdots \\
+y_n
+\end{bmatrix}
+=
+\begin{bmatrix}
+x_{00} & x_{01} & x_{02} & \cdots & x_{0p} \\
+x_{10} & x_{11} & x_{12} & \cdots & x_{1p} \\
+x_{20} & x_{21} & x_{22} & \cdots & x_{2p} \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+x_{n0} & x_{n1} & x_{n2} & \cdots & x_{np}
+\end{bmatrix}
+\begin{bmatrix}
+\beta_0 \\
+\beta_1 \\
+\beta_2 \\
+\vdots \\
+\beta_p
+\end{bmatrix}
++
+\begin{bmatrix}
+\varepsilon_1 \\
+\varepsilon_2 \\
+\varepsilon_3 \\
+\vdots \\
+\varepsilon_n
+\end{bmatrix}
+\]
+
+Key assumptions:
+\begin{enumerate}[label=\arabic*.]
+	\item \textbf{Linearity}: relationship between response and predictors is linear in parameters.
+	\item \textbf{Independence}: $\varepsilon_i$ are assumed to be independent. Likewise for $Y_i$.
+	\item \textbf{Homoscedasticity}: constant variance $\sigma^2$ for all $\varepsilon_i$.
+	\item \textbf{Normality}: $\varepsilon_i$ are normally distributed.
+\end{enumerate}
+
+\subsection{Maximum Likelihood Estimation for NLMs}
+In NLMs, the assumption $\varepsilon \sim N(\mathbf{0}, \sigma^2 \mathbf{I}_n)$ implies $Y \sim N(X\beta, \sigma^2 \mathbf{I}_n)$. Given that $Y_i$ are independent, the joint density of $Y$ is
+\[
+\begin{aligned}
+f(\mathbf{y} | \mathbf{X}, \beta, \sigma^2) 
+&= \prod_{i=1}^{n} f(y_i | \beta, \sigma^2) \\
+& = \prod_{i=1}^{n} (2\pi \sigma^2)^{-1/2} \exp\left(-\frac{(y_i - \mathbf{x}_i^\top \beta)^2}{2\sigma^2}\right)
+\end{aligned}
+\]
+
+The log-likelihood function $\ell$ is 
+\[
+\begin{aligned}
+\ell(\beta, \sigma^2 | \mathbf{X}, \mathbf{y}) &= - \frac{n}{2} \ln(2\pi) - \frac{n}{2} \ln(\sigma^2) \\ &- \frac{(\mathbf{y} - \mathbf{X} \boldsymbol{\beta})^\top(\mathbf{y} - \mathbf{X} \boldsymbol{\beta})}{2 \sigma^2}
+\end{aligned}
+\]
+Maximizing $\ell$ is equivalent to minimizing $(\mathbf{y} - \mathbf{X} \boldsymbol{\beta})^\top(\mathbf{y} - \mathbf{X} \boldsymbol{\beta})$, the residual sum of squares. 
+
+\subsection{MLE for \texorpdfstring{$\beta$}{beta}}
+Taking the $\partial \ell / \partial \beta = 0$,
+\[
+\frac{\partial \ell}{\partial \beta} = \frac{1}{\sigma^2} \mathbf{X}^\top(\mathbf{y} - \mathbf{X}\beta) = 0
+\]
+This gives the \textbf{normal equations}:
+\[
+\mathbf{X}^\top \mathbf{X} \beta = \mathbf{X}^\top \mathbf{y}
+\]
+Assuming $\mathbf{X}^\top \mathbf{X}$ is invertible, the MLE for $\beta$ is
+\[
+\hat{\beta} = (\mathbf{X}^\top \mathbf{X})^{-1} \mathbf{X}^\top \mathbf{y}
+\]
+
+\textbf{Properties of $\hat{\beta}$:}
+\begin{itemize}
+	\item \textbf{Unbiased}: $\mathbb{E}[\hat{\beta}] = \beta$
+	\item \textbf{Variance}: $\mathrm{Var}(\hat{\beta}) = \sigma^2 (\mathbf{X}^\top \mathbf{X})^{-1}$
+	\item \textbf{Distribution}: $\hat{\beta} \sim N(\beta, \sigma^2 (\mathbf{X}^\top \mathbf{X})^{-1})$
+\end{itemize}
+
+\subsubsection{ML estimation for \texorpdfstring{$\sigma^2$}{sigma-squared}}
+By taking $\partial \ell / \partial \sigma^2 = 0$,
+\[
+\frac{\partial \ell }{\partial \sigma^2} = -\frac{n}{2\sigma^2} + \frac{(\mathbf{y} - \mathbf{X} \beta)^\top (\mathbf{y} - \mathbf{X} \beta)}{2 (\sigma^2)^2} = 0
+\]
+\[
+\hat{\sigma}^2 = \frac{1}{n} (\mathbf{y} - \mathbf{X} \hat{\beta})^\top (\mathbf{y} - \mathbf{X} \hat{\beta}) = \frac{\hat{\varepsilon}^\top \hat{\varepsilon}}{n}
+\]
+where $\hat{\varepsilon} = \mathbf{y} - \hat{\mathbf{y} }= \mathbf{y} - \mathbf{X} \hat{\beta}$ are the residuals (estimates of true errors $\varepsilon$). 
+
+Note: $\hat{\varepsilon} = (\mathbf{I} - \mathbf{H})\varepsilon$ where $\mathbf{H} = \mathbf{X}(\mathbf{X}^\top \mathbf{X})^{-1}\mathbf{X}^\top$ is the hat matrix. Thus:
+\[
+\begin{aligned}
+\mathbb{E}[\hat{\sigma}^2] &= \frac{1}{n} \mathbb{E}[\hat{\varepsilon}^\top \hat{\varepsilon}] = \frac{1}{n} \mathbb{E}[\varepsilon^\top (\mathbf{I} - \mathbf{H}) \varepsilon] \\
+&= \frac{\sigma^2}{n} \text{tr}(\mathbf{I} - \mathbf{H}) = \frac{\sigma^2}{n}(n - p - 1) = \frac{n - p - 1}{n}\sigma^2
+\end{aligned}
+\]
+
+So $\hat{\sigma}^2$ is \textbf{biased}! To obtain an unbiased estimator, use:
+\[
+s^2 = \frac{1}{n - p - 1} \hat{\varepsilon}^\top \hat{\varepsilon} = \frac{n}{n - p - 1} \hat{\sigma}^2
+\]
+where $p$ is the number of predictors (excluding intercept).
+
+% In conclusion,
+% \[
+% \hat{y} = \mathbf{X} \hat{\beta}, \quad \hat{\beta} = (\mathbf{X}^\top \mathbf{X})^{-1} \mathbf{X}^\top \mathbf{y}
+% \]
+% \[
+% \quad s^2 = \frac{1}{n - p - 1} (\mathbf{y} - \mathbf{X} \hat{\beta})^\top (\mathbf{y} - \mathbf{X} \hat{\beta}) = \frac{1}{n - p - 1} \hat{\varepsilon}^\top \hat{\varepsilon}
+% \]
+% \[
+% \hat{\varepsilon} = y - \hat{y}, \quad \text{SSE / SSR} = \sum_{i=1}^{n} \hat{\varepsilon}^2
+% \]
+
+\subsection{Sampling Distribution of \texorpdfstring{$\hat{\beta}(Y)$}{beta-hat(Y)}}
+\begin{lemma}
+	Suppose $Y \in \mathbb{R}^{n \times 1}$ and $A \in \mathbb{R}^{p+1 \times n}$ is a fixed matrix. Then,
+	\begin{enumerate}
+		\item E$[A Y] = A \mathbb{E}[Y]$
+		\item Var$(A Y) = A \mathrm{Var}(Y) A^\top$ where $\mathrm{Var}(Y)_{ij} = \mathrm{Cov}(Y_i, Y_j)$
+		\item If $Y \sim N(\mu, \Sigma)$, $\Sigma \in \mathbb{R}^{n \times n}$, $\mu \in \mathbb{R}^{n \times 1}$ then $A Y \sim N(A \mu, A \Sigma A^\top)$
+	\end{enumerate}
+\end{lemma}
+
+Exercise(TO BE DONE): Proof these lemma results.
+
+\begin{theorem}
+	[Sampling distribution of $\hat{\beta}$]
+	Consider the NLM $Y = X \beta + \varepsilon$ where $rank(X) = p+1 \leq n$. Then the MLE $\hat{\beta}$ has a \textbf{multivariate normal distribution} with
+	\[
+	\hat{\beta} \sim N\left(\beta, \sigma^2 (X^\top X)^{-1}\right)
+	\]
+\end{theorem}
+
+Exercise(TO BE DONE): Prove this theorem using the lemma above.
+
+\subsection{Hat Matrix \texorpdfstring{$\hat{H}$}{H-hat}}
+The hat matrix $\hat{H}$ maps the observed response vector $Y$ to the fitted values $\hat{Y}$:
+\[
+\hat{Y} = X \hat{\beta} = X (X^\top X)^{-1} X^\top Y = H Y
+\]
+where $H = X (X^\top X)^{-1} X^\top$.
+
+\textbf{Properties of Hat Matrix:}
+\begin{itemize}
+	\item \textbf{Symmetric}: $H = H^\top$
+	\item \textbf{Idempotent}: $H^2 = H$
+	\item \textbf{Trace}: $\text{tr}(H) = p + 1$ (number of parameters including intercept)
+\end{itemize}
+
+We can also express the residuals $\hat{\varepsilon}$ in terms of the hat matrix:
+\[
+\hat{\varepsilon} = Y - \hat{Y} = (I - H) Y
+\]
+where $I - H$ is also symmetric and idempotent.
+
+Exercise(TO BE DONE): Prove these properties of the hat matrix.
+
+\begin{definition}
+	[Indempotent Matrix]
+\end{definition}
+
+\begin{definition}
+	[Symmetric Matrix]
+\end{definition}
+
+\subsection{Sampling distribution of \texorpdfstring{$s^2(Y)$}{s-squared(Y)}}
+Proof is not tested. Key result to know is 
+\[
+\frac{n-k}{\sigma^2} s^2(Y) \sim \chi^2_{n-k}
+\]
+
+%%%%%%%%%%%%%%%% CHAP 5 : NLM REGRESSION DIAGNOSTICS %%%%%%%%%%%%%%%%
+\section{NLM: Regression Diagnostics}
+\subsection{Residuals and Leverage}
+\begin{definition}
+	[Leverage]
+	The leverage is $H = h_{ii}$, the i-th diagonal element of the hat matrix $H = X(X^\top X)^{-1}X^\top$.
+\end{definition}
+\begin{lemma}
+	[Properties of Leverage]
+	For the leverage values $h_{ii}$, we have
+	\begin{enumerate}
+		\item $0 \leq h_{ii} \leq 1$
+		\item $\frac{1}{n} \sum_{i=1}^{n} h_{ii} = \frac{p + 1}{n}$. In particular, the average leverage is $\frac{p + 1}{n}$.
+	\end{enumerate}
+\end{lemma}
+
+\textit{Proof}: In Notes/Textbook.
+
+\begin{lemma}
+	[Residuals]
+	For the residuals $\hat{\varepsilon} = (\mathbf{I}_n - \mathbf{H}) Y$, we have
+	\[
+	\hat{\varepsilon} \sim N(\mathbf{0}, \sigma^2 (\mathbf{I}_n - \mathbf{H}))
+	\]
+\end{lemma}
+
+Notes:
+\begin{enumerate}
+	\item While errors are uncorrelated by definition $\mathrm{Cov}(\varepsilon_i, \varepsilon_j) = 0$ for $i \neq j$, residuals are (weakly) correlated.
+	\[
+	\mathrm{Cov}(\hat{\varepsilon}_i, \hat{\varepsilon}_j) = -\sigma^2 h_{ij}, i \neq j
+	\]
+	\item The variance of residuals is not constant $\mathrm{Var}(\hat{\varepsilon}_i) = \sigma^2 (1 - h_{ii})$ depends on leverage $h_{ii}$.
+	\item As leverage $h_{ii} \to 1$, $\mathrm{Var}(\hat{\varepsilon}_i) \to 0$ so the fitted value $\hat{y}_i \to y_i$. High-leverage points have small residual variance and can disproportionately influence the model fit.
+\end{enumerate}
+
+\subsection{Residual Plots}
+\subsubsection{Residual vs Fitted Plot}
+To identify a good model fit, we want to see:
+\begin{itemize}
+	\item Residuals scattered randomly around 0 (no patterns).
+	\item No correlation between residuals and fitted values.
+	\item Variance of residuals $\hat{\varepsilon}_i$ equal to $\sigma^2 (1 - h_{ii})$ (constant spread).
+\end{itemize}
+
+\begin{center}
+    \includegraphics[width=0.8\columnwidth]{images/chap5_residualsvfitted.png}
+\end{center}
+
+\subsubsection{Unusual Observations}
+For simple linear regression $Y = \beta_0 + \beta_1 X + \varepsilon$, leverage of observation $i$ is
+\[
+h_{ii} = \frac{1}{n} + \frac{(x_i - \overline{x})^2}{\sum_{j=1}^{n} (x_j - \overline{x})^2}
+\]
+Large leverage value is if it exceeds $h_{ii} > \frac{2(p + 1)}{n}$.
+
+\subsection{Outliers}
+Regression outliers are observations with large residuals, which can be determined by standardized residuals:
+\[
+r_i = \frac{\hat{\varepsilon}_i}{s \sqrt{1 - h_{ii}}}
+\]
+We often define an observation as an outlier if $|r_i| > 2$ or $|r_i| > 3$.
+
+\subsection{Plots}
+\begin{enumerate}
+	\item \textbf{Q-Q Plot (Standardized Residuals vs Theoretical Quantiles)}: Points should lie approximately on a straight line if residuals are normally distributed.
+	\item \textbf{Residuals vs Leverage Plot}: Helps identify influential points. Look for points with high leverage and large residuals.
+\end{enumerate}
+
+\subsection{Cook's Distance}
+A useful measure to determine influence of a single point is \textbf{Cook's Distance} of the $i$-th observation,
+\[
+\begin{aligned}
+D_i &= \frac{(\hat{\beta}_{(i)} - \hat{\beta})^\top X^\top X (\hat{\beta}_{(i)} - \hat{\beta})}{(p + 1) s^2} \\
+&= \frac{\hat{\varepsilon}_i^2}{(p + 1) s^2} \cdot \frac{h_{ii}}{(1 - h_{ii})^2} \\
+&= \frac{r_i^2}{p + 1} \cdot \frac{h_{ii}}{1 - h_{ii}}
+\end{aligned}
+\]
+It measures how much all fitted values change when the $i$-th observation is removed. A common rule of thumb is to consider points with $D_i > F_{k, n-k, 0.5}$ as influential.
+
+%%%%%%%%%%%%%%%% CHAP 6 : NLM CATEGORICAL VARIABLES %%%%%%%%%%%%%%%%
+\section{NLM: Categorical Variables}
+
+Qualitative predictor variables are called categorical variables or factors.
+
+\subsection{Default method - Picking a reference level}
+
+If we have $d$ levels for a categorical variable we create $d-1$ indicator variables (0/1) to represent the levels, called dummy or indicator variables. One level is chosen as the reference level and the other levels are compared to this reference level.
+
+\[
+Y = \beta_0 + \beta_1 X_1 + \mu_B x_B + \mu_C x_C + \epsilon
+\]
+
+where
+
+\[
+x_{iB} = \begin{cases} 1 & \text{if the observation is in Class B} \\ 0 & \text{otherwise (i.e., Class A or Class C)} \end{cases}
+\]
+
+\[
+x_{iC} = \begin{cases} 1 & \text{if the observation is in Class C} \\ 0 & \text{otherwise (i.e., Class A or Class B)} \end{cases}
+\]
+
+The design matrix is then defined by
+
+\[
+\mathbf{X} = \begin{bmatrix} 1 & x_{11} & x_{1B} & x_{1C} \\ 1 & x_{21} & x_{2B} & x_{2C} \\ \vdots & \vdots & \vdots & \vdots \\ 1 & x_{n1} & x_{nB} & x_{nC} \end{bmatrix}, \quad \boldsymbol{\beta} = \begin{bmatrix} \beta_0 \\ \beta_1 \\ \mu_B \\ \mu_C \end{bmatrix}
+\]
+
+where $D_{iB}, D_{iC}$ are the values of the dummy variables for observation $i$ and the coefficient matrix is given by $\boldsymbol{\beta}$.
+
+If observations are ordered by brand, the design matrix looks like
+
+\[
+\mathbf{X} = \begin{bmatrix} 1 & x_{11} & 0 & 0 \\ 1 & x_{21} & 0 & 0 \\ \vdots & \vdots & \vdots & \vdots \\ 1 & x_{m1} & 0 & 0 \\ 1 & x_{(m+1)1} & 1 & 0 \\ 1 & x_{(m+2)1} & 1 & 0 \\ \vdots & \vdots & \vdots & \vdots \\ 1 & x_{(2m)1} & 1 & 0 \\ 1 & x_{(2m+1)1} & 0 & 1 \\ 1 & x_{(2m+2)1} & 0 & 1 \\ \vdots & \vdots & \vdots & \vdots \\ 1 & x_{n1} & 0 & 1 \end{bmatrix}
+\]
+
+where $m$ is the number of observations for each brand.
+
+We then use the usual process of fitting a linear model and obtain estimates $\hat{\beta_0}, \hat{\beta}_1, \hat{\mu}_B, \hat{\mu}_C$ of the parameters.
+
+\[
+\hat{Y} = \hat{\beta_0} + \hat{\beta}_1 X_1 + \hat{\mu}_B D_B + \hat{\mu}_C D_C
+\]
+
+So we get three regression lines, one for each brand:
+
+\begin{itemize}[leftmargin=*]
+	\item Brand A (reference level): $\hat{Y} = \hat{\beta_0} + \hat{\beta}_1 X_1$
+	\item Brand B: $\hat{Y} = (\hat{\beta_0} + \hat{\mu}_B) + \hat{\beta}_1 X_1$
+	\item Brand C: $\hat{Y} = (\hat{\beta_0} + \hat{\mu}_C) + \hat{\beta}_1 X_1$
+\end{itemize}
+
+\subsection{Alternative parametrizations}
+
+\subsubsection{No reference level}
+
+We can choose to not have a reference level by including all $d$ levels of the categorical variable as dummy variables.
+
+\[
+Y = \beta_1 X_1 + \mu_A x_A + \mu_B x_B + \mu_C x_C + \epsilon
+\]
+
+where $x_A, x_B, x_C$ are dummy variables for each category. The design matrix is then defined by
+
+\[
+\mathbf{X} = \begin{bmatrix} x_{11} & x_{1A} & x_{1B} & x_{1C} \\ x_{21} & x_{2A} & x_{2B} & x_{2C} \\ \vdots & \vdots & \vdots & \vdots \\ x_{n1} & x_{nA} & x_{nB} & x_{nC} \end{bmatrix},  \quad \boldsymbol{\beta} = \begin{bmatrix} \beta_1 \\ \mu_A \\ \mu_B \\ \mu_C \end{bmatrix}
+\]
+where $\text{rank}(X) = 4 = k$. 
+
+Fitting the linear model gives estimates $\hat{\beta}_1, \hat{\mu}_A, \hat{\mu}_B, \hat{\mu}_C$ where the relationship between these estimates is given by
+
+\begin{itemize}[leftmargin=*]
+	\item Brand A (reference level): $\hat{Y} = \hat{\beta}_1 X_1 + \hat{\mu}_A$
+	\item Brand B: $\hat{Y} = \hat{\beta}_1 X_1 + \hat{\mu}_B$
+	\item Brand C: $\hat{Y} = \hat{\beta}_1 X_1 + \hat{\mu}_C$
+\end{itemize}
+
+\subsubsection{Centering around mean of \texorpdfstring{$X$}{X}}
+
+We could also reparameterize $X$ by centering it around its mean value $\bar{x}_j$.
+
+\[
+Y = \beta_1 (X_j - \overline{X}) + \mu_A D_A + \mu_B D_B + \mu_C D_C + \epsilon
+\]
+
+Fitting the linear model gives estimates $\hat{\beta}_1, \hat{\mu}_A, \hat{\mu}_B, \hat{\mu}_C$ 
+
+\begin{itemize}[leftmargin=*]
+	\item Brand A (reference level): $\hat{Y} = \hat{\mu}_A + \hat{\beta}_1 (X_j - \overline{X})$
+	\item Brand B: $\hat{Y} = \hat{\mu}_B + \hat{\beta}_1 (X_j - \overline{X})$
+	\item Brand C: $\hat{Y} = \hat{\mu}_C + \hat{\beta}_1 (X_j - \overline{X})$
+\end{itemize}
+
+\subsection{Interaction Terms}
+
+If we wish to have non-parallel regression lines, we can include interaction terms between the categorical variable and the continuous predictor variable.
+
+\begin{multline*}
+Y= \beta_0 + \beta_1 X_1 + \mu_B x_B + \mu_C x_C \\
++ \gamma_B (x_B \cdot X_1)+ \gamma_C (x_C \cdot X_1) + \epsilon
+\end{multline*}
+
+Then we get that the regression lines are given by:
+
+\begin{itemize}[leftmargin=*]
+	\item Brand A (reference level): $\hat{Y} = \hat{\beta_0} + \hat{\beta}_1 X_1$
+	\item Brand B: $\hat{Y} = (\hat{\beta_0} + \hat{\mu}_B) + (\hat{\beta}_1 + \hat{\gamma}_B) X_1$
+	\item Brand C: $\hat{Y} = (\hat{\beta_0} + \hat{\mu}_C) + (\hat{\beta}_1 + \hat{\gamma}_C) X_1$
+\end{itemize}
+
+The design matrix is then defined by
+
+\[
+\mathbf{X} = \begin{bmatrix} 1 & x_{11} & x_{1B} & x_{1C} & (x_{1B} \cdot x_{11}) & (x_{1C} \cdot x_{11}) \\ 1 & x_{21} & x_{2B} & x_{2C} & (x_{2B} \cdot x_{21}) & (x_{2C} \cdot x_{21}) \\ \vdots & \vdots & \vdots & \vdots & \vdots & \vdots \\ 1 & x_{n1} & x_{nB} & x_{nC} & (x_{nB} \cdot x_{n1}) & (x_{nC} \cdot x_{n1}) \end{bmatrix}
+\]
+
+
+%%%%%%%%%%%%%%%% CHAP 7 : NLM INFERENCE %%%%%%%%%%%%%%%%
+\section{NLM: Inference}
+
+Before we move on, these are some of the key results we will need for inference in NLMs.
+
+\begin{theorem}[Distributional properties of $\hat{\beta}(Y)$ and $s^2(Y)$]
+Let $Y \sim N(X \beta, \sigma^2 I_n)$ where $\text{rank}(X) = k \leq n$ (i.e. $X^TX$ is invertible). Then
+\begin{enumerate}[label=\arabic*.]
+	\item $\hat{\beta}(Y) = (X^TX)^{-1} X^T Y \sim N(\beta, \sigma^2 (X^TX)^{-1})$
+	\item $\frac{1}{\sigma^2} (\hat{\beta}(Y) - \beta)^T X^TX (\hat{\beta}(Y) - \beta) \sim \chi^2_k$
+	\item $\hat{\beta}(Y)$ and $s^2(Y)$ are independent.
+	\item $\frac{n-k}{\sigma^2} s^2(Y) \sim \chi^2_{n-k}$
+\end{enumerate}
+\end{theorem}
+
+\textbf{Note:}
+\begin{itemize}[leftmargin=*]
+	\item \textbf{Lemma 2.1:} $AZ \sim N(A \mu, A \Sigma A^T)$
+	\item \textbf{Lemma 2.2:} $(Z - \mu)^T \Sigma^{-1} (Z - \mu) \sim \chi^2_n$ for $Z \sim N(\mu, \Sigma)$ and $\Sigma$ is positive definite.
+	\item \textbf{Lemma 2.3:} Let $U = AZ$ where $Z \sim N(\mu, \Sigma)$ and $A$ is a matrix such that $A \Sigma A^T$ is positive definite. Then $U$ and $Z - A^T (A \Sigma A^T)^{-1} A \mu$ are independent.
+\end{itemize}
+
+\subsection{T-Statistic}
+
+Recall that
+\[
+\hat{\beta}(Y) = (X^TX)^{-1} X^T Y \sim N(\beta, \sigma^2 (X^TX)^{-1})
+\]
+
+It follows that
+\[
+\alpha^T \hat{\beta} \sim N(\alpha^T \beta, \sigma^2 \alpha^T (X^TX)^{-1} \alpha)
+\]
+
+\begin{definition}[T-Statistic]
+The t-statistic associated with $\alpha \in \mathbb{R}^{k \times 1}$ is defined as the random variable
+\[
+T(Y) = \frac{\alpha^T \hat{\beta} - \alpha^T \beta}{ s \sqrt{\alpha^T (X^TX)^{-1} \alpha}} \sim t_{n-k}
+\]
+\end{definition}
+
+where $s^2 = \frac{1}{n - k} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2 = \frac{1}{n-k} (Y - X \hat{\beta})^T (Y - X \hat{\beta}) = \frac{1}{n-k} \sum_{i=1}^{n} \hat{\varepsilon}_i^2$ is the unbiased estimator of $\sigma^2$.
+
+\begin{corollary}[T-Statistic for 1 Variable]
+Consider $\alpha = (0, \ldots, 0, 1, 0, \ldots, 0)^T$ (1 at the $j$th position), we then have
+\[
+T_j = \frac{\hat{\beta}_j - \beta_j}{s \sqrt{d_{ii}}} \sim t_{n-k}
+\]
+where $d_{ii} = [(X^TX)^{-1}]_{ii}$. The \textbf{standard error} of the coefficient estimator $\hat{\beta}_j$ is given by $s \sqrt{d_{ii}}$.
+\end{corollary}
+
+\textbf{Other combinations of $\alpha$:}
+\begin{itemize}[leftmargin=*]
+	\item Taking $\alpha = (0, \ldots, 0, -1, 0, \ldots, 0, 1, 0, \ldots, 0)^T$ ($-1$ at the $i$th position and $1$ at $j$th position), gives $a^T \beta = \beta_j - \beta_i$. This allows us to do inference on the difference between two regression coefficients $\beta_j$ and $\beta_i$ (e.g. $H_0: \beta_j = \beta_i$ vs $H_1: \beta_j \neq \beta_i$).
+	\item Taking $\alpha^T = x_i^T = (x_{i1}, x_{i2}, \ldots, x_{ik})$ (the $i$th row of $X$), gives $a^T \beta = x_i^T \beta = \mathbb{E}[Y_i | x_i^T]$, which is the expected response at the predictor value $x_i$.
+\end{itemize}
+
+\subsection{Interval Estimation}
+
+Using our results that
+\[
+T = \frac{\alpha^T \hat{\beta} - \alpha^T \beta}{s \sqrt{\alpha^T (X^TX)^{-1} \alpha}} \sim t_{n-k}
+\]
+
+we can deduce that the 
+
+\begin{theorem}[Confidence Intervals for Normal Linear Models]
+The $100(1 - \alpha)\%$ confidence interval for $\alpha^T \beta$ is given by
+\[
+\mathbb{P} \bigg[ -t_{n-k, \alpha/2} \leq T \leq t_{n-k, \alpha/2} \bigg] = 1 - \alpha
+\]
+
+which can be rearranged to give the interval estimate
+\[
+\alpha^T \hat{\beta} \pm t_{n-k, \alpha/2} s \sqrt{\alpha^T (X^TX)^{-1} \alpha}
+\]
+
+where $t_{n-k, \alpha/2}$ is defined as the value such that $\mathbb{P}[T > t_{n-k, \alpha/2}] = \frac{\alpha}{2}$ for $T \sim t_{n-k}$. i.e. $t_{n-k, \alpha/2}$ is the $100(1-\frac{\alpha}{2})$th quantile of the $t$-distribution with $n-k$ degrees of freedom.
+\end{theorem}
+
+\textbf{Confidence Intervals for Regression Coefficients}
+
+Take $\alpha = (0, \ldots, 0, 1, 0, \ldots, 0)^T$ (1 at the $i$th position), we have that
+\[
+\hat{\beta}_i \pm t_{n-k, \alpha/2} s \sqrt{d_{ii}}
+\]
+
+where $d_{ii} = [(X^TX)^{-1}]_{ii}$ is the $100(1 - \alpha)\%$ confidence interval for the $i$th regression coefficient $\beta_i$. $s \sqrt{d_{ii}}$ is the standard error of the coefficient estimator $\hat{\beta}_i$.
+
+\textit{Note}: Even though an estimate is non-zero, it can be statistically insignificant if the confidence interval contains 0. Likewise, an estimate can be zero but statistically significant if the confidence interval does not contain 0.
+
+\textbf{Confidence Intervals for Response Expectation}
+
+Suppose we have fit a linear model and now wish to use our model to estimate $\mathbb{E}[Y | X = x^T]$ the expected value of the response given a value $x^T$ of the predictor variables. Recall that
+\[
+\mathbb{E}[Y | X = x^T] = x^T \beta
+\]
+
+The corresponding interval estimate is given by
+\[
+x^T \hat{\beta} \pm t_{n-k, \alpha/2} s \sqrt{x^{T} (X^TX)^{-1} x}
+\]
+
+\subsection{Hypothesis Testing}
+
+We often wish to test the \textbf{null hypothesis} $H_0: \beta = 0$ against the \textbf{alternative hypothesis} $H_1: \beta \neq 0$ for some $1 \leq i \leq k$ to determine whether the predictor variable $x_i$ has a significant effect on the response variable $Y$. We do this by defining
+
+\begin{theorem}[t-test for $\beta_i$]
+\[
+T = \frac{\hat{\beta}_i - 0}{s \sqrt{d_{ii}}} = \frac{\hat{\beta}_i}{s \sqrt{d_{ii}}} \sim t_{n-k}
+\]
+
+where $d_{ii} = [(X^TX)^{-1}]_{ii}$ is the $i$th diagonal element of $(X^TX)^{-1}$. $s \sqrt{d_{ii}}$ is the standard error of the coefficient estimator $\hat{\beta}_i$.
+\end{theorem}
+
+\textbf{Rejection Region with Alpha}
+
+A size $\alpha$ rejection region for $C_\alpha \subset \mathbb{R}$ is given by $\mathbb{P}[T \in C_\alpha | H_0] = \alpha$. For a two-sided test, the symmetric rejection region is given by
+\[
+C_\alpha = (-\infty, -t_{n-k, \alpha/2}) \cup (t_{n-k, \alpha/2}, \infty)
+\]
+
+where $\mathbb{P}[|T| \geq t_{n-k, \alpha/2} | H_0] = \tfrac\alpha2$. 
+
+\textbf{Rejection with p-value}
+
+Alternatively, we can represent in p-value terms, given an observed value
+\[
+t_{obs} = T(y) = \frac{\hat{\beta}_i}{s \sqrt{d_{ii}}}
+\]
+
+Where we define the p-value as
+\begin{align*}
+p &= \mathbb{P}\left(|T| \geq |t_{obs}| | H_0\right) \\
+&= \mathbb{P} \left(T \geq |t_{obs}|\right) + \mathbb{P}\left(T \leq -|t_{obs}| | H_0\right) \\
+&= 2 (1 - F_{t_{n-k}}(|t_{obs}|))
+\end{align*}
+
+where $F_{t_{n-k}}$ is the cumulative distribution function of the $t_{n-k}$ distribution.
+
+\begin{itemize}[leftmargin=*]
+	\item If $p > \alpha$, we \textbf{do not have enough evidence to reject} $H_0$ and so $\beta_i$ is statistically zero/insignificant.
+	\item If $p \leq \alpha$, we \textbf{reject} $H_0$ and \textbf{accept} $H_1$ and so $\beta_i$ is statistically non-zero/significant.
+\end{itemize}
+
+\textit{Note}: t-statistics in R model summary are not generally independent of each other. They are computed by assuming all other variables are in the model. Thus, removing/adding variables can change the t-statistics and p-values of other variables.
+
+More generally, we can use the t-statistic to test the hypothesis
+\[
+H_0: \alpha^T \beta = 0 \quad \text{vs} \quad H_1: \alpha^T \beta \neq 0
+\]
+\[
+T = \frac{\alpha^T \hat{\beta} - 0}{s \sqrt{\alpha^T (X^TX)^{-1} \alpha}} = \frac{\alpha^T \hat{\beta}}{s \sqrt{\alpha^T (X^TX)^{-1} \alpha}} \sim t_{n-k}
+\]
+
+\textit{Example}: To test $H_0: \beta_A = \beta_B$ vs $H_1: \beta_A \neq \beta_B$, we take $\alpha^T = (1, -1)$ and $\beta = (\beta_A, \beta_B)^T$. The t-statistic will then be distributed as $t_{n-2}$.
+
+\textbf{Limitations of t-tests}
+
+Only allows us to test a hypothesis of the form $H_0: \alpha^T \beta = c$ where $\alpha \in \mathbb{R}^{k \times 1}$, $\beta \in \mathbb{R}^{k \times 1}$ and $c \in \mathbb{R}$. The t-test therefore imposes one constraint, whereas we may wish to test more than one constraint on $\beta$ simultaneously. (e.g. $\beta_1 = \beta_2 = 0$)
+
+In order to do so, we need to consider the \textbf{F-test} to test constraints of the form $H_0: A \beta = C$ where $A \in \mathbb{R}^{m \times k}$, $\beta \in \mathbb{R}^{k \times 1}$ and $C \in \mathbb{R}^{m \times 1}$ for some $m \leq k$.
+
+\subsection{F-Test}
+
+\textbf{Nested Linear Models}
+
+Suppose we have n observations for which we consider the linear model $M_2$ given by 
+\[
+Y_i = \beta_0 + \beta_1 x_{i1} + \beta_2 x_{i2} + \beta_3 x_{i3} + \epsilon_i, \qquad i = 1, 2, \ldots, n
+\]
+
+Now suppose we impose the condition $\beta_2 = \beta_3 = 0$. This produces a smaller model $M_1$ given by
+\[
+Y_i = \beta_0 + \beta_1 x_{i1} + \epsilon_i, \qquad i = 1, 2, \ldots, n
+\]
+
+$M_1$ is a special case of $M_2$ obtained by imposing two linear constraints $\beta_2 = \beta_3 = 0$ on $M_2$. We can express these linear constraints in matrix form as
+\[
+A \beta = C \quad \text{where} \quad A = \begin{bmatrix} 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix} \in \mathbb{R}^{2 \times 4}
+\]
+\[
+\beta = \begin{bmatrix} \beta_0 \\ \beta_1 \\ \beta_2 \\ \beta_3 \end{bmatrix} \in \mathbb{R}^{4 \times 1}, \quad C = \begin{bmatrix} 0 \\ 0 \end{bmatrix} \in \mathbb{R}^{2 \times 1}
+\]
+
+We say that $M_1$ is nested within $M_2$. More generally, 
+
+\begin{definition}[Nested Linear Model]
+Let $M_1$ be a linear model with a parameter vector of length $k$ and $M_2$ be a linear model with a parameter vector of length $k_2$. Suppose $k_2 > k_1$ and let $q = k_2 - k_1$. 
+
+We say that $M_1$ is \textbf{nested} within $M_2$ if there exists a matrix $A \in \mathbb{R}^{q \times k_2}$ of rank $q$ and a vector $C \in \mathbb{R}^{q \times 1}$ such that the parameters of $M_1$ are obtained from $M_2$ by imposing the condition $A \beta = C$.
+\end{definition}
+
+We refer to $M_2$ as the 'larger' model and $M_1$ as the 'smaller' model. The smallest model we will usually consider is the so-called null model which contains only the intercept term i.e. $Y_i = \beta_0 + \epsilon_i$.
+
+\begin{definition}[Null Model]
+Suppose we have $n$ observations $Y_1, Y_2, \ldots, Y_n$. The null model is the linear model given by
+\[
+Y_i = \beta_0 + \epsilon_i, \qquad i = 1, 2, \ldots, n
+\]
+\end{definition}
+
+The null model is the simplest statistical model for a dataset. It contains no predictor variables apart from the offset.
+
+\subsubsection{Decomposition of the total sum of squares}
+
+Suppose we have a model $M_1$ given by 
+\[
+Y = X \beta + \epsilon
+\]
+
+and a nested model given by $M_0$ 
+\[
+Y = \beta_0 \mathbb{1}_n + \epsilon
+\]
+
+In particular, 
+\[
+X = \begin{bmatrix} 1 & x_{11} & x_{12} & \ldots & x_{1p} \\ 1 & x_{21} & x_{22} & \ldots & x_{2p} \\ \vdots & \vdots & \vdots & \ddots & \vdots \\ 1 & x_{n1} & x_{n2} & \ldots & x_{np} \end{bmatrix}
+\]
+where $p = k-1$.
+
+\begin{theorem}[Decomposition of the Total Sum of Squares]
+If the null model is nested within the full model, then
+\[
+\sum_{i=1}^n (y_i - \bar{y})^2 = \sum_{i=1}^n (\hat{y}_i - \bar{y})^2 + \sum_{i=1}^n (y_i - \hat{y}_i)^2
+\]
+\[
+TSS = RegSS + SSE/RSS
+\]
+
+where $\bar{y} = \frac{1}{n} \sum_{i=1}^n y_i$ is the sample mean of the observed responses, $\hat{y}_i$ are the fitted values from the full model.
+\end{theorem}
+
+\begin{itemize}[leftmargin=*]
+	\item \textit{TSS} = $\sum_{i=1}^n (y_i - \bar{y})^2$ : Total Sum of Squares 
+	\item \textit{RegSS} = $\sum_{i=1}^n (\hat{y}_i - \bar{y})^2$ : Regression Sum of Squares
+	\item \textit{SSE} (also called \textit{RSS}) = $\sum_{i=1}^n (y_i - \hat{y}_i)^2$ : Sum of Squared Errors / Residual Sum of Squares
+\end{itemize}
+
+\textbf{Algebraic Proof}
+
+In OLS, there are two important properties of the residuals:
+\begin{enumerate}[label=\arabic*.]
+	\item Residuals sum to zero: $\sum_{i=1}^n \hat{\varepsilon}_i = 0$
+	\item Residuals are orthogonal to fitted values: $\sum_{i=1}^n \hat{\varepsilon}_i \hat{y}_i = 0$
+\end{enumerate}
+
+Therefore, we have that from property 1,
+\[
+\sum_{i=1}^n \hat{\varepsilon}_i = \sum_{i=1}^n (y_i - \hat{y}_i) = 0
+\]
+
+Using this property, we can deduce that
+\[
+\begin{aligned}
+\sum_{i=1}^n (y_i - \bar{y})^2 & = \sum_{i=1}^n \big( (y_i - \hat{y}_i) + (\hat{y}_i - \bar{y}) \big)^2 \\
+& = \sum_{i=1}^n (y_i - \hat{y}_i)^2 + \sum_{i=1}^n (\hat{y}_i - \bar{y})^2 \\
+& \quad + 2 \sum_{i=1}^n (y_i - \hat{y}_i)(\hat{y}_i - \bar{y}) \\
+& = \sum_{i=1}^n (y_i - \hat{y}_i)^2 + \sum_{i=1}^n (\hat{y}_i - \bar{y})^2
+\end{aligned}
+\]
+
+\subsection{Analysis of Variance (ANOVA)}
+
+The test for regression is defined as
+\[
+H_0: \beta^* = 0 \quad \text{vs} \quad H_1: \beta^* \neq 0.
+\]
+
+This is also the assumption that the null model is true. We already know that
+\[
+\frac{\sum_{i=1}^n (y_i - \hat{y}_i)^2}{\sigma^2}  = \frac{SSE}{\sigma^2}  \sim \chi^2_{n-k}
+\]
+
+and under $H_0$ we also have
+\[
+\frac{\sum_{i=1}^{n} (y_i - \bar{y})^2}{\sigma^2} = \frac{TSS}{\sigma^2} \sim \chi^2_{n-1}
+\]
+\[
+\frac{\sum_{i=1}^n (\hat{y}_i - \bar{y})^2}{\sigma^2} = \frac{RegSS}{\sigma^2} \sim \chi^2_{k-1}
+\]
+
+From \textbf{Definition 1.3}, if $U \sim \chi^2_{d_1}$ and $V \sim \chi^2_{d_2}$ are independent, then
+\[
+F = \frac{U/d_1}{V/d_2} \sim F_{d_1, d_2}
+\]
+
+where $F_{d_1, d_2}$ is the F-distribution with $d_1$ and $d_2$ degrees of freedom. 
+
+\begin{definition}[F-Statistic for NLM]
+The F-statistic for the normal linear model $Y = X \beta + \epsilon$ with nested null model is defined as the random variable
+\begin{align*}
+F &= \frac{RegSS/(k-1)}{SSE/(n-k)} \\
+&= \frac{\sum_{i=1}^n (\hat{y}_i - \bar{y})^2 / (k-1)}{\sum_{i=1}^n (y_i - \hat{y}_i)^2 / (n-k)} \sim F_{k-1, n-k}
+\end{align*}
+under the null hypothesis $H_0: \beta^* = 0$ where $k$ is the number of parameters in the full model including the intercept.
+\end{definition}
+
+Alternatively, we can interpret the F-statistic as the difference in the SSE between the null model and the full model adjusted by their respective degrees of freedom.
+\[
+F = \frac{(SSE_0 - SSE_1)/(k-1)}{SSE_1/(n-k)} \sim F_{k-1, n-k} \text{ under } H_0
+\]
+
+where $SSE_0 = \sum_{i=1}^n (y_i - \bar{y})^2$ is the SSE for the null model and $SSE_1 = \sum_{i=1}^n (y_i - \hat{y}_i)^2$ is the SSE for the full model.
+
+\subsubsection{Deviance}
+
+Defining
+\[
+D_0(Y) = \sum_{i=1}^n (y_i - \bar{y})^2, \quad D_1(Y) = \sum_{i=1}^n (y_i - \hat{y}_i)^2
+\]
+
+where $D_0$ is the deviance corresponding to the null model and $D_1$ is the deviance corresponding to the full model, we can rewrite the F-statistic as
+\[
+F = \frac{(D_0 - D_1)/(k-1)}{D_1/(n-k)}
+\]
+
+Deviance gives a \textbf{measure of the part of the data not explained by the model}. The numerator measures the reduction in deviance achieved by moving from the null model to the full model. 
+
+F adjusts these by the relevant degrees of freedom and measures change relative to $D_1$, the deviance of the full model.
+
+If the full model 'explains' the data much better than the null model, we would expect $D_1$ to be much smaller than $D_0$ and so $F$ to be large.
+
+\textit{Note:} For a particular set of observed values $\{(x_i^T, y_i): i = 1, ..., n\}$, we can compute the observed value of the F-statistic as
+\[
+f_{obs} = \frac{\sum_{i=1}^n (\hat{y}_i - \bar{y})^2 /(k-1)}{\sum_{i=1}^n (y_i - \hat{y}_i)^2 /(n-k)} = \frac{RegSS / (k-1)}{SSE / (n-k)}
+\]
+
+The corresponding p-value for the hypothesis test $H_0: \beta^* = 0$ vs $H_1: \beta^* \neq 0$ is given by
+\[
+p = \mathbb{P}[F_{k-1, n-k} \geq f_{obs} | H_0] = 1 - F(f_{obs})
+\]
+
+where $F$ is the cumulative distribution function of the $F_{k-1, n-k}$ distribution under $H_0$. We reject $H_0$ at significance level $\alpha$ if $p < \alpha$.
+
+\subsubsection{General Model Comparison}
+
+\begin{theorem}[Distribution of F-statistic]
+Let the normal linear model $M_2$ be given by $Y = X \beta + \epsilon$ where $X \in \mathbb{R}^{n \times k}$. Let $A \in \mathbb{R}^{q \times k}$ be a matrix of rank $q$ and let $C \in \mathbb{R}^{q \times 1}$. Consider the nested model $M_1$ obtained from $M_2$ by imposing the constraint $A \beta = C$. We wish to test the hypothesis
+
+\[
+H_0: A \beta = C \quad \text{against} \quad H_1: A \beta \neq C
+\]
+
+Let $D_2(Y) = (Y - X \hat{\beta})^T (Y - X \hat{\beta})$ where $\hat{\beta}$ is the least squares / MLE for $\hat{\beta}$ in model $M_2$, the full model. 
+
+Let $D_1(Y) = (Y - X \hat{\beta}_H)^T (Y - X \hat{\beta}_H)$ where $\hat{\beta}_H$ is the least squares / MLE for $\hat{\beta}$ in model $M_1$, the smaller model.
+
+Since we are imposing $q$ constraints on $\beta \in \mathbb{R}^{k \times 1}$, $\hat{\beta}_H \in \mathbb{R}^{(k-q) \times 1}$, we define the F-statistic as
+\[
+F = \frac{(D_1 - D_2)/q}{D_2/(n-k)} \sim F_{q, n-k} \text{ under } H_0
+\]
+\end{theorem}
+
+\textit{Example: ANOVA on Nested Models}
+
+Consider the two nested models
+\begin{itemize}[leftmargin=*]
+	\item Full: $Y = \beta_0 + \beta_1 X_1 + \beta_2 X_2 + \beta_3 X_3 + \epsilon$
+	\item Nested: $Y = \beta_0 + \beta_1 X_1 + \epsilon$
+\end{itemize}
+
+The difference in coefficients is $k = 4 - 2 = 2$. The additional coefficients in $M_F$ are $\boldsymbol{\beta}_{extra} = (\beta_2, \beta_3)$. The hypotheses would be:
+\[
+H_0: \beta_2 = 0 \text{ and } \beta_3 = 0
+\]
+\[
+H_a: \beta_2 \neq 0 \text{ or } \beta_3 \neq 0 \text{ (or both)}
+\]
+
+and the F-statistic would be
+\begin{align*}
+F &= \frac{(\text{RSS}_R - \text{RSS}_F) / (\text{df}_R - \text{df}_F)}{\text{RSS}_F / \text{df}_F} \\
+&= \frac{(D_{nested} - D_{full})/2}{D_{full}/(n-4)} \sim F_{2, n-4} \text{ under } H_0
+\end{align*}
+
+where $D_{nested}$ is the deviance of the nested model and $D_{full}$ is the deviance of the full model.
+
+\subsection{Model Selection}
+
+\subsubsection{Coefficient of Determination (\texorpdfstring{$R^2$}{R-squared})}
+
+\begin{definition}[Coefficient of Determination ($R^2$)]
+\begin{align*}
+R^2 &= \frac{RegSS}{TSS} = 1 - \frac{SSE}{TSS} = 1 - \frac{D_1}{D_0} \\
+&= 1 - \frac{\sum_{i=1}^n (y_i - \hat{y}_i)^2}{\sum_{i=1}^n (y_i - \bar{y})^2}
+\end{align*}
+
+where $D_1$ is the deviance of the full model and $D_0$ is the deviance of the null model.
+\end{definition}
+
+\textit{Properties of $R^2$:}
+\begin{itemize}[leftmargin=*]
+	\item $0 \leq R^2 \leq 1$, Follows from $0 \leq SSE (D_1) \leq TSS (D_0)$
+	\item Measures the proportion of variance in the response variable explained by the predictor variables in the model.
+\end{itemize}
+
+\subsubsection{Adjusted \texorpdfstring{$R^2$}{R-squared}}
+
+Deviance of a model usually decreases as we add more predictor variables. Thus, $R^2$ will always increase as we add more variables, even if they are not statistically significant. Hence, sometimes we use adjusted $R^2$ defined as
+
+\begin{definition}[Adjusted Coefficient of Determination (Adjusted $R^2$)]
+\[
+\begin{aligned} 
+R^2_{adj} &= 1 - \frac{SSE / (n - k)}{TSS / (n - 1)} \\
+&= 1 - \frac{s^2_{error}}{s^2_{total}} \\
+&= 1 - \left( \frac{\sum_{i=1}^n (y_i - \hat{y}_i)^2 / (n - k)}{\sum_{i=1}^n (y_i - \bar{y})^2 / (n - 1)} \right) \\
+&= 1 - (1 - R^2) \frac{n - 1}{n - k}
+\end{aligned}
+\]
+where $k$ is the number of parameters in the model (including intercept).
+\end{definition}
+
+where $k$ is the number of parameters in the model (including intercept) accounts for the complexity of the model.
+
+\subsubsection{Akaike Information Criterion (AIC)}
+
+\begin{definition}[Akaike Information Criterion (AIC)]
+Let $\ell(\beta, \sigma^2)$ be the log-likelihood function for a normal linear model with parameter vector $\beta \in \mathbb{R}^{k \times 1}$ and variance $\sigma^2$. The Akaike Information Criterion (AIC) is defined as
+\[
+AIC = -2 \ell(\hat{\beta}, \hat{\sigma}^2) + 2k
+\]
+
+where $\hat{\beta}$ is the MLE for $Y$ and $\hat{\sigma}^2 = \frac{SSE}{n}$ is the MLEs for error variance.
+\end{definition}
+
+It can also be shown that
+\[
+AIC = n \log\left(\frac{SSE}{n}\right) + 2k + \text{constant}
+\]
+
+We favour models with lower AIC values. AIC balances the decrease in SSE with increase in number of predictors $k$. One advantage of AIC over adjusted $R^2$ is that AIC has a straightforward generalization to GLMs.
+
+%%%%%%%%%%%%%%%% CHAP 8 : GLMS %%%%%%%%%%%%%%%%
+\section{Generalized Linear Models (GLMs)}
+
+\begin{center}
+    \includegraphics[width=0.8\columnwidth]{images/chap7_glms.png}
+\end{center}
+
+\subsection{Definition}
+GLMs consist of two components:
+\begin{enumerate}[label=\arabic*.]
+	\item \textbf{Random Component}: Response variable $Y$ from an exponential dispersion model (EDM) with density given by
+	\[
+	f_Y(y|\theta,\phi) = a(y,\phi) \exp\left(\frac{y\theta - b(\theta)}{\phi}\right).
+	\]
+	where 
+	\begin{itemize}
+		\item $\theta$ is the canonical parameter.
+		\item $\phi$ is the dispersion parameter, may be free or fixed.
+		\item $b(\theta)$ is the cumulant function.
+		\item $a(y, \phi)$ is a normalizing function. Ensures density sums to 1. ($\int f_Y(y|\theta,\phi) dy = 1$ or $\sum_{y \in S} f(y; \theta, \phi) = 1$)
+ 	\end{itemize}
+	\item \textbf{Systematic Component}: Mean response variable $\mu$ related to linear predictor $\eta = X\beta$ via a link function $g$:
+	\[
+	g(\mu) = \eta = X\beta = \beta_0 + \sum_{j=1}^{p} \beta_j X_j
+	\]
+\end{enumerate}
+
+Formally, it can be defined by:
+\[
+\begin{cases}
+	Y_i \sim EDM(\mu_i, \phi_i) \quad \text{(Random)} \\
+	g(\mu_i) = \eta_i = X_i\beta \quad \text{(Systematic)}
+\end{cases}
+\]
+\subsection{Exponential Distribution Models}
+What are EDMs? How do you express them in canonical form or exponential family form?
+
+\subsubsection{MGF and Cumulant Function \texorpdfstring{$b$}{b}}
+The canonical form of an EDM is
+\[
+f(y|\theta,\phi) = a(y,\phi) \exp\left(\frac{y\theta - b(\theta)}{\phi}\right).
+\]
+
+For an EDM the moment generating function (MGF) is given by
+\[
+\begin{aligned}
+M_Y(t) &= \mathbb{E}[e^{ty}] \\
+&= \int e^{ty} f(y|\theta,\phi) dy \\ 
+&= \exp\left(\frac{b(\theta + \phi t) - b(\theta)}{\phi}\right)
+\end{aligned}
+\]
+The cumulant generating function (CGF) is
+\[
+K_Y(t) = \log M_Y(t) = \frac{b(\theta + \phi t) - b(\theta)}{\phi}.
+\]
+To obtain the cumulant functions $b$, we differentiate the CGF w.r.t. $t$:
+\[
+K_Y'(t) = \frac{d K}{dt} = b'(\theta + \phi t)
+\]
+\[K_Y''(t) = \frac{d^2 K}{dt^2} = \phi b''(\theta + \phi t)\]
+In general, the $r$-th cumulant is given by
+\[
+K_Y^{(r)}(t) = \frac{d^r K}{dt^r} = \phi^{r-1} b^{(r)}(\theta + \phi t)
+\]
+
+And hence, the mean and variance of $Y$ are
+\[
+\mathbb{E}[Y | \phi, \theta] = K_Y'(0) = b'(\theta)
+\]
+\[
+\mathrm{Var}(Y | \phi, \theta) = K_Y''(0) = \phi b''(\theta)
+\]
+
+\textit{Proof}: In Notes/Textbook. Obtain MGF of EDM, let $\theta' = \theta + \phi t$ and use the fact that $\int p(y|\theta',\phi) dy = 1$ for all $\theta'$ to get the MGF expression. 
+
+\subsubsection{Canonical Link Function}
+Let $\mu = \mathbb{E}[Y|\theta,\phi] = b'(\theta)$. The canonical link function is defined as
+\[
+\frac{d\mu}{d\theta} = b''(\theta) = \frac{\mathrm{Var}(Y|\phi,\theta)}{\phi} > 0
+\]
+which indicates the $\mu$ is an increasing function of $\theta$ (and vice versa), therefore there exists an invertible function $g$ such that
+\[
+g(\mu) = \theta.
+\]
+which is the \textbf{canonical link function}. We can also derive it from the mean parameter $\mu = b'(\theta)$ by inverting to get $\theta = (b')^{-1}(\mu) = g(\mu)$.
+
+\subsubsection{Mean, Variance and Variance Function}
+Since $\mu = b'(\theta)$ and $\mathrm{Var}(Y|\phi,\theta) = \phi b''(\theta)$, we can express the variance as a function of the mean:
+\[
+\mathrm{Var}(Y|\phi,\mu) = \phi b''(\theta) = \phi \frac{d\mu}{d\theta} = \phi V(\mu)
+\]
+where $V(\mu)$ is called the \textbf{variance function} of the EDM. Some of the results of this are 
+\begin{lemma}
+	\[
+	\theta(\mu) = \int \frac{1}{V(\mu)} d\mu
+	\]
+\end{lemma}
+\begin{lemma}
+	\[
+	b(\theta(\mu)) = \int \frac{\mu}{V(\mu)} d\mu
+	\]
+\end{lemma}
+
+The canonical parameter $\theta$ and the cumulant function $b$ can be derived from the variance function $V(\mu)$ using the above lemmas.
+
+\begin{example}
+	\textbf{Normal Distribution}
+	Given we know the variance function for the normal distribution is
+	\[
+	V(\mu) = 1
+	\]
+	We can then derive the following:
+	\[
+	\theta(\mu) = \int \frac{1}{V(\mu)} d\mu = \mu
+	\]
+	\[
+	b(\theta(\mu)) = \int \frac{\mu}{V(\mu)} d\mu = \frac{\mu^2}{2}
+	\]
+\end{example}
+
+\textbf{Exercises (TO BE DONE)}: Derive $\theta$ and $b$ for \textbf{Gamma} and \textbf{Poisson} distributions given their variance functions.
+
+\textbf{Exercise (TO BE DONE)}: Express Binomial, Poisson, Normal, Gamma and Inverse Gaussian distributions in EDM form.
+
+\subsubsection{Weighted EDMs}
+Suppose we have $Y_i \sim EDM(\mu_i, \phi/w_i)$ with the same canonical parameter $\theta$ but different dispersion parameters $\phi_i$. We can express the density of the \textbf{weighted EDM} as
+\[
+f(y_i|\theta,\phi) = a(y_i, \phi/w_i) \exp\left(\frac{w_i(y_i \theta - b(\theta))}{\phi}\right).
+\]
+assuming that $\phi_i = \phi/w_i$ for some common $\phi$ and known weights $w_i > 0$. For fixed $\phi$, the log-likelihood function is
+\begin{multline*}
+\log \left( L(\theta,\phi|y) \right) = \sum_{i=1}^{n} \log a(y_i, \phi/w_i) \\
++ \frac{1}{\phi} \sum_{i=1}^{n} w_i (y_i \theta - b(\theta))
+\end{multline*}
+
+\subsection{Unit and Total Deviance of EDMs}
+\subsubsection{Unit Deviance}
+We can rewrite the density function of an EDM in terms of $\mu, \phi$ instead of $\theta, \phi$ by subsituting:
+\[
+t(y,\mu) = \theta y - b(\theta)
+\]
+for some function $t$. The density becomes
+\[
+f(y|\mu,\phi) = a^*(y,\phi) \exp\left(\frac{d(y,\mu)}{\phi}\right)
+\]
+where $a^*(y,\phi) = a(y,\phi) \exp\left(\frac{t(y,y)}{\phi}\right)$ and
+\[
+d(y,\mu) = 2 \left[ t(y,y) - t(y,\mu) \right]
+\]
+is called the \textbf{unit deviance} of the EDM. 
+
+\begin{proposition}
+	The unit deviance $d(y,\mu)$ is non-negative and is equal to zero if and only if $y = \mu$. It is thus a measure of discrepancy between observed value $y$ and expected value $\mu$.
+\end{proposition}
+
+\textit{Proof}: (TO BE DONE) In Notes/Textbook.
+\textit{Example}: For normal distribution, substitute cumulant function $b(\theta) = \frac{\theta^2}{2}$ and canonical link $\theta = \mu$ into the unit deviance formula.
+
+\subsubsection{Unit Deviance on the Boundary (TO REVIEW AGAIN)}
+If the parameter space for $\mu$ is bounded and $y$ lies on the boundary of possible values of $\mu$, then it is possible $t(y,y)$ is not defined. In this case, we define the unit deviance as
+\textbf{Bounded Below}
+\[
+d(y,\mu) = 2 \lim_{\epsilon \to 0^+} [t(y,y + \epsilon) - t(y,\mu')] \quad \epsilon > 0
+\]
+\textbf{Bounded Above}
+\[
+d(y,\mu) = 2 \lim_{\epsilon \to 0^+} [t(y,y - \epsilon) - t(y,\mu')] \quad \epsilon > 0
+\]
+
+\textit{Exercise}: For Poisson distribution, the parameter space for $\mu$ is $\mu > 0$. If $y = 0$, then $t(0,0)$ is not defined. \textbf{Binomial} (undefined at $y=0$ and $y=1$), \textbf{Gamma} (undefined at $y=0$), \textbf{Inverse Gaussian} (undefined at $y=0$).
+
+\subsubsection{Total and Scaled Deviance}
+Suppose we have independent $Y_i \sim EDM(\mu_i, \phi/w_i)$ where $w_i$ are fixed weights. The \textbf{total deviance} measures the discrepancy between observed values $y_i$ and expected values $\mu_i$ across all observations:
+\[
+D(y,\mu) = \sum_{i=1}^{n} w_i d(y_i, \mu_i)
+\]
+where $d(y_i, \mu_i)$ is the unit deviance for observation $i$. The \textbf{scaled deviance} measures the discrepancy relative to the dispersion parameter $\phi$:
+\[
+D^{*}(y,\mu) = \frac{D(y,\mu)}{\phi} = \frac{1}{\phi} \sum_{i=1}^{n} w_i d(y_i, \mu_i)
+\]
+
+\textbf{The smaller the deviance the better the fit. Hence the total deviance measures relative
+goodness-of-fit of the model.}
+
+\textit{Exercise}: Binomial unit deviance ($y=k/n, y=0, y=1$), Poisson unit deviance ($y=0$), Gamma unit deviance ($y=0$), Inverse Gaussian unit deviance ($y=0$).
+
+\subsection{Examples of EDMs - Back of Notes}
+
+\subsubsection{Gamma Distribution}
+The gamma distribution $Y \sim \mathrm{Gamma}(\alpha, \beta)$ has density function
+\[
+f_Y(y|\alpha,\beta) = \frac{y^{\alpha - 1} e^{-y/\beta}}{\beta^{\alpha} \Gamma(\alpha)}, \quad y > 0.
+\]
+Given the mean $\mu = \frac{\alpha}{\beta}$ and variance $\mathrm{Var}(Y) = \frac{\alpha}{\beta^2}$, we can express the gamma distribution in EDM form with canonical parameter $\theta = -\frac{1}{\mu}$, dispersion parameter $\phi = \frac{1}{\alpha}$, and cumulant function $b(\theta) = -\log(-\theta)$.
+
+The EDM form is:
+\[
+f_Y(y|\theta,\phi) = \left(\frac{1}{\phi \mu}\right)^{\frac{1}{\phi}} \exp\left(\frac{y}{\phi \mu}\right) \frac{1}{\Gamma(1/\phi)}, \quad y > 0
+\]
+Obtain 
+\begin{itemize}
+	\item $\mu = b'(\theta) = -\frac{1}{\theta}$
+	\item $\mathrm{Var}(Y|\phi,\theta) = \phi b''(\theta) = \phi \frac{1}{\theta^2} = \phi \mu^2$
+	\item $g(\mu) = (b')^{-1}(\mu) = -\frac{1}{\mu}$
+\end{itemize}
+
+\subsection{Diagnostics for GLMs}
+GLMs do not have closed-form solutions for MLEs. Instead, iterative methods are used.
+
+\subsubsection{MLEs for \texorpdfstring{$\beta$}{beta}}
+The likelihood of the dispersion model is
+\[
+\begin{aligned}
+L(\beta,\phi|x, y) &= \prod_{i=1}^{n} a(y_i, \phi/w_i) \exp\left(\frac{w_i (y_i \theta_i - b(\theta_i))}{\phi}\right) \\
+&= \left( \prod_{i=1}^{n} a(y_i, \phi/w_i) \right) \\ & \exp\left( - \frac{1}{2\phi} \sum_{i=1}^{n} w_i d(y_i, \mu_i) \right)
+\end{aligned}
+\]
+where $\mu_i = g^{-1} (x_i^T \boldsymbol{\beta})$.
+
+The MLE for $\beta$ is equivalent to minimizing the total deviance $D(y, \mu) = \sum_{i=1}^{n} w_i d(y_i, \mu_i)$. The total deviance at MLEs is called \textbf{residual deviance}:
+\[
+D(y, \hat{\mu}) = \sum_{i=1}^{n} w_i d(y_i, \hat{\mu}_i)
+\]
+where $\hat{\mu}_i = g^{-1} (x_i^T \hat{\beta})$. The \textbf{scaled residual deviance} is
+\[
+D^{*}(y, \hat{\mu}) = \frac{D(y, \hat{\mu})}{\hat{\phi}} = \frac{1}{\hat{\phi}} \sum_{i=1}^{n} w_i d(y_i, \hat{\mu}_i)
+\]
+which can only be calculated once $\phi$ is estimated. This is similar to SSE in linear models.
+
+\subsubsection{Pearson Residuals}
+The most useful diagnostics in GLMs are the \textbf{Pearson residuals}, which measure the standardized difference between observed and fitted values:
+\[
+r_i = \frac{y_i - \hat{\mu}_i}{\sqrt{V(\hat{\mu}_i)}}, \quad i = 1, \ldots, n.
+\]
+where $V(\hat{\mu}_i)$ is the variance function evaluated at $\hat{\mu}_i$. For continuous distributions and large number of observations, the Pearson residuals approximately follow a standard normal distribution $r_i \sim (0, \phi)$. They are equivalent to residuals in linear models when the response is normally distributed.
+
+\subsubsection{MLE for \texorpdfstring{$\phi$}{phi}}
+Total deviance is independent of $\phi$, so $\beta$ can be estimated without knowing $\phi$. Once $\hat{\beta}$ is estimated, we can estimate $\phi$ by finding the MLE of $\phi$ given $\hat{\beta}$:
+\[
+\begin{aligned}
+\hat{\phi} &= \frac{1}{n - k} \sum_{i=1}^{n} w_i r_i^2  \\ 
+&= \frac{1}{n - k} \sum_{i=1}^{n} w_i \frac{(y_i - \hat{\mu}_i)^2}{V(\hat{\mu}_i)}
+\end{aligned}
+\]
+where $k$ is the number of parameters in $\beta$. The statistic $\hat{\phi}$ is called the \textbf{Pearson estimator} of $\phi$. It can be shown asymptotically that 
+\[
+\frac{(n - k) \hat{\phi}}{\phi} \sim \chi^2_{n - k}.
+\]
+
+\subsubsection{Analysis of Deviance}
+Let Model A be nested within Model B (i.e., Model A is a special case of Model B with fewer parameters) which have the same properties:
+\begin{itemize}
+	\item Same EDM family
+	\item Same link function $g$
+	\item Common dispersion parameter $\phi$ space. If $\phi$ is free, both models have the same $\phi$.
+\end{itemize}
+
+The Analaysis of Deviance tests the null hypothesis $H_0 : \beta_{k_A + 1} = \cdots = \beta_{k_B} = 0$, where the additional coefficients are equal to zero in Model B.
+
+\textbf{Fixed $\phi$ - e.g. $\phi=1$ for Poisson and Binomial}
+As $n \to \infty$, the difference in scaled deviances between Model A and Model B follows a chi-squared distribution:
+\[
+\Delta = \frac{D(\mathbf{Y}, \hat{\mu}_A) - D(\mathbf{Y}, \hat{\mu}_B)}{\phi} \sim \chi^2_{k_B - k_A}
+\]
+where $k_A$ and $k_B$ are the number of parameters in Models A and B, respectively. The p-value to test 
+\[
+\mathbb{P}(\Delta \geq \Delta_{obs}) = 1 - F_{\chi^2_{k_B - k_A}}(\Delta_{obs})
+\]
+where $\Delta_{obs}$ is the difference in the residual deviances of the two models and $F_{\chi^2_{k_B - k_A}}$ is the CDF of the chi-squared distribution with $k_B - k_A$ degrees of freedom.
+
+\textbf{Free $\phi$ - e.g. Gamma and Normal}
+As $n \to \infty$, the difference in residual deviances between Model A and Model B follows a scaled F-distribution:
+\[
+\Delta = \frac{D(\mathbf{Y}, \hat{\mu}_A) - D(\mathbf{Y}, \hat{\mu}_B)}{\hat{\phi}_B} \sim (k_B - k_A) F_{k_B - k_A, n - k_B}
+\]
+Since $\hat{\phi}_B$ is used to scale the deviance difference as it is a valid estimator for both models. The p-value to test is
+\[
+\mathbb{P}(\Delta \geq \Delta_{obs}) = 1 - F_{F_{k_B - k_A, n - k_B}} \left( \frac{\Delta_{obs}}{k_B - k_A} \right)
+\]
+where $F_{F_{k_B - k_A, n - k_B}}$ is the CDF of the F-distribution with $k_B - k_A$ and $n - k_B$ degrees of freedom.
+
+\subsubsection{AIC}
+The Akaike Information Criterion (AIC) is a model selection criterion that balances goodness-of-fit and model complexity. It is defined as
+\[
+\mathrm{AIC} = - 2 \log L(\hat{\beta}, \hat{\phi} | y) + 2k
+\]
+where $k$ is the number of parameters in the model, and $L(\hat{\beta}, \hat{\phi} | y)$ is the maximized likelihood of the model given
+
+\subsection{Summary Page}
+
+\section{Appendix}
+
+\end{multicols*}
+
+\begin{multicols*}{2}
+% \begin{center}
+\includegraphics[width=1\columnwidth]{images/chap5_anova.png}
+\includegraphics[width=1\columnwidth]{images/chap7_EDMs.png}
+% \end{center}
+\includegraphics[width=1\columnwidth]{images/chap7_glmvslmRoutput.png}
+
+\end{multicols*}
+
+\newpage
+
+\section*{Key Terminology \& Formulas by Chapter}
+
+\subsection*{Chapter 1: Inference}
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Sample Mean} & $\overline{X} = \frac{1}{n} \sum_{i=1}^{n} X_i$ & Estimator of population mean $\mu$. \\
+\addlinespace
+\textbf{Central Limit Theorem} & $Z_n = \frac{\overline{X} - \mu}{\sigma/\sqrt{n}} \xrightarrow{d} N(0,1)$ & As $n \to \infty$, standardized sample mean converges to standard normal. \\
+\addlinespace
+\textbf{Chi-Squared ($\chi^2_k$)} & $f(x) = \frac{1}{2^{k/2}\Gamma(k/2)} x^{k/2-1} e^{-x/2}$ \newline $\mathbb{E}[\chi^2_k] = k$, $\text{Var}(\chi^2_k) = 2k$ & Distribution of sum of $k$ squared independent standard normals. \\
+\addlinespace
+\textbf{Sample Variance} & $\frac{(n-1)S^2}{\sigma^2} \sim \chi^2_{n-1}$ \newline $S^2 = \frac{1}{n-1} \sum_{i=1}^n (X_i - \overline{X})^2$ & Sampling distribution of sample variance for normal populations. \\
+\addlinespace
+\textbf{Student's $t$} & $T = \frac{Z}{\sqrt{U/k}} \sim t_k$ \newline where $Z \sim N(0,1)$, $U \sim \chi^2_k$ & Used for inference on mean when $\sigma^2$ unknown. As $k \to \infty$, $t_k \to N(0,1)$. \\
+\addlinespace
+\textbf{$F$-Distribution} & $F = \frac{U/m}{V/n} \sim F_{m,n}$ \newline where $U \sim \chi^2_m$, $V \sim \chi^2_n$ & Used for comparing variances or testing multiple parameters. \\
+\addlinespace
+\textbf{Unbiased Estimator} & $\mathbb{E}[\hat{\theta}] = \theta$ for all $\theta \in \Omega$ & Estimator's expected value equals true parameter. \\
+\addlinespace
+\textbf{Consistency} & $\hat{\theta} \xrightarrow{p} \theta$ as $n \to \infty$ & Estimator converges in probability to true parameter. \\
+\addlinespace
+\textbf{Weak Law of Large Numbers} & $\overline{X} \xrightarrow{p} \mu$ & Sample mean converges to population mean. \\
+\addlinespace
+\textbf{MSE} & $\text{MSE}(\hat{\theta}) = \mathbb{E}[(\hat{\theta} - \theta)^2]$ & Mean squared error. Consistency in MSE $\Rightarrow$ consistency in probability. \\
+\addlinespace
+\textbf{CI for Mean (known $\sigma^2$)} & $\overline{X} \pm z_{\alpha/2} \frac{\sigma}{\sqrt{n}}$ & $100(1-\alpha)\%$ confidence interval using CLT. \\
+\addlinespace
+\textbf{CI for Mean (unknown $\sigma^2$)} & $\overline{X} \pm t_{n-1,\alpha/2} \frac{S}{\sqrt{n}}$ & Exact CI for normal populations or large-sample CI via CLT. \\
+\addlinespace
+\textbf{CI for Proportion} & $\hat{p} \pm z_{\alpha/2} \sqrt{\frac{\hat{p}(1-\hat{p})}{n}}$ & $100(1-\alpha)\%$ CI for Bernoulli parameter. \\
+\addlinespace
+\textbf{CI for Variance} & $\left(\frac{(n-1)S^2}{\chi^2_{n-1,1-\alpha/2}}, \frac{(n-1)S^2}{\chi^2_{n-1,\alpha/2}}\right)$ & Exact CI for variance of normal population. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 2: Maximum Likelihood Estimation (MLE)}
+
+
+
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Likelihood Function} & $L(\theta | \mathbf{x}) = \prod_{i=1}^n f(x_i; \theta)$ & Joint density as function of parameter. \\
+\addlinespace
+\textbf{Log-Likelihood} & $\ell(\theta | \mathbf{x}) = \sum_{i=1}^n \ln f(x_i; \theta)$ & Logarithm of likelihood function. \\
+\addlinespace
+\textbf{MLE} & $\hat{\theta} = \arg\max_\theta L(\theta | \mathbf{x})$ \newline Solve $\frac{\partial \ell}{\partial \theta} = 0$ & Value maximizing likelihood. \\
+\addlinespace
+\textbf{Sufficient Statistic} & Factorization: $f(\mathbf{x}; \theta) = g(T(\mathbf{x}); \theta) h(\mathbf{x})$ & $T(\mathbf{X})$ contains all information about $\theta$ from sample. \\
+\addlinespace
+\textbf{Fisher Information} & $I(\theta) = \mathbb{E}\left[\left(\frac{\partial \ell}{\partial \theta}\right)^2\right]$ \newline $= -\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta^2}\right]$ & Measures information data carries about $\theta$. Variance of score function. \\
+\addlinespace
+\textbf{Cramér-Rao Lower Bound} & $\text{Var}(\hat{\theta}) \geq \frac{1}{nI(\theta)}$ & Minimum variance for any unbiased estimator. \\
+\addlinespace
+\textbf{Efficient Estimator} & $\text{Var}(\hat{\theta}) = \frac{1}{nI(\theta)}$ & Unbiased estimator attaining CRLB. \\
+\addlinespace
+\textbf{Invariance Property} & If $\hat{\theta}$ is MLE of $\theta$, then \newline $g(\hat{\theta})$ is MLE of $g(\theta)$ & MLEs transform naturally. \\
+\addlinespace
+\textbf{Consistency of MLE} & $\hat{\theta} \xrightarrow{p} \theta$ as $n \to \infty$ & MLEs are consistent under regularity conditions. \\
+\addlinespace
+\textbf{Asymptotic Normality} & $\hat{\theta} \xrightarrow{d} N(\theta, 1/I(\theta))$ & MLEs are asymptotically normal. \\
+\addlinespace
+\textbf{Fisher Info Matrix} & $I_{jk}(\theta) = -\mathbb{E}\left[\frac{\partial^2 \ell}{\partial \theta_j \partial \theta_k}\right]$ & Multi-parameter Fisher information. \\
+\addlinespace
+\textbf{Multi-parameter Asymptotic} & $(\hat{\theta} - \theta) \xrightarrow{d} N(\mathbf{0}, \mathbf{I}_\theta^{-1})$ & Joint asymptotic distribution. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 3: Hypothesis Testing}
+
+
+
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Null Hypothesis} & $H_0: \theta = \theta_0$ (simple) \newline $H_0: \theta \in \Theta_0$ (composite) & Default assumption to test. \\
+\addlinespace
+\textbf{Alternative Hypothesis} & $H_a: \theta = \theta_a$ (simple) \newline $H_a: \theta \in \Theta_a$ (composite) & Claim we test against $H_0$. \\
+\addlinespace
+\textbf{Type I Error} & $\alpha = \mathbb{P}(\text{Reject } H_0 | H_0 \text{ true})$ & False positive. Size of test. \\
+\addlinespace
+\textbf{Type II Error} & $1 - \beta = \mathbb{P}(\text{Fail to reject } H_0 | H_0 \text{ false})$ & False negative. \\
+\addlinespace
+\textbf{Power Function} & $\beta(\theta) = \mathbb{P}(\mathbf{X} \in C_\alpha | \theta)$ & Probability of rejecting $H_0$ at parameter $\theta$. \\
+\addlinespace
+\textbf{Likelihood Ratio} & $\lambda(\mathbf{x}) = \frac{L(\theta_a | \mathbf{x})}{L(\theta_0 | \mathbf{x})}$ & Ratio of likelihoods under $H_a$ and $H_0$. \\
+\addlinespace
+\textbf{Neyman-Pearson Lemma} & Reject $H_0$ if $\lambda(\mathbf{x}) > A_\alpha$ & Likelihood ratio test has highest power among all size $\alpha$ tests. \\
+\addlinespace
+\textbf{UMP Test} & For all $\theta_a \in \Theta_a$: \newline $\beta(\theta_a) \geq \beta^*(\theta_a)$ & Uniformly most powerful test. Highest power for all alternatives. \\
+\addlinespace
+\textbf{Generalized LRT} & $\lambda(\mathbf{x}) = \frac{L(\hat{\theta} | \mathbf{x})}{L(\hat{\theta}_0 | \mathbf{x})} > \lambda$ \newline $r(\mathbf{x}) = \ell(\hat{\theta}) - \ell(\hat{\theta}_0) > \ln \lambda$ & $\hat{\theta}$ MLE over $\Theta$, $\hat{\theta}_0$ MLE over $\Theta_0$. \\
+\addlinespace
+\textbf{Wilks' Theorem} & $2r(\mathbf{X}) \xrightarrow{d} \chi^2_{\dim(\Theta) - \dim(\Theta_0)}$ & Asymptotic distribution of log-likelihood ratio under $H_0$. \\
+\addlinespace
+\textbf{Chi-Squared Goodness-of-Fit} & $X^2 = \sum_{i=1}^{k} \frac{(O_i - E_i)^2}{E_i} \sim \chi^2_{k-1}$ & Tests if data follows hypothesized distribution. \\
+\addlinespace
+\textbf{Test of Independence} & $X^2 = \sum_{i,j} \frac{(O_{ij} - E_{ij})^2}{E_{ij}} \sim \chi^2_{(r-1)(c-1)}$ & Tests independence in $r \times c$ contingency table. \\
+\addlinespace
+\textbf{p-value} & $p = \mathbb{P}(T \geq |t_{obs}| | H_0)$ & Probability of observing test statistic as extreme as observed under $H_0$. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 4: NLM: Linear Models}
+
+
+
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Normal Linear Model} & $Y = X\beta + \varepsilon$ \newline $\varepsilon \sim N(\mathbf{0}, \sigma^2 I_n)$ & Response linear in parameters with normal errors. \\
+\addlinespace
+\textbf{Design Matrix} & $X \in \mathbb{R}^{n \times (p+1)}$ \newline First column often $\mathbf{1}_n$ for intercept & Matrix of predictor values. \\
+\addlinespace
+\textbf{Normal Equations} & $X^\top X \beta = X^\top y$ & Solved to find $\hat{\beta}$. \\
+\addlinespace
+\textbf{MLE for $\beta$} & $\hat{\beta} = (X^\top X)^{-1} X^\top y$ & Minimizes residual sum of squares. \\
+\addlinespace
+\textbf{Properties of $\hat{\beta}$} & $\mathbb{E}[\hat{\beta}] = \beta$ \newline $\text{Var}(\hat{\beta}) = \sigma^2 (X^\top X)^{-1}$ \newline $\hat{\beta} \sim N(\beta, \sigma^2 (X^\top X)^{-1})$ & Unbiased, normally distributed. \\
+\addlinespace
+\textbf{MLE for $\sigma^2$} & $\hat{\sigma}^2 = \frac{1}{n} \hat{\varepsilon}^\top \hat{\varepsilon}$ \newline Biased: $\mathbb{E}[\hat{\sigma}^2] = \frac{n-p-1}{n}\sigma^2$ & Maximum likelihood estimate (biased). \\
+\addlinespace
+\textbf{Unbiased $\sigma^2$} & $s^2 = \frac{1}{n-p-1} \hat{\varepsilon}^\top \hat{\varepsilon}$ & Unbiased estimator of $\sigma^2$. \\
+\addlinespace
+\textbf{Residuals} & $\hat{\varepsilon} = y - \hat{y} = (I - H)y$ & Estimates of true errors $\varepsilon$. \\
+\addlinespace
+\textbf{Fitted Values} & $\hat{y} = X\hat{\beta} = Hy$ \newline $H = X(X^\top X)^{-1}X^\top$ & Predicted response values. \\
+\addlinespace
+\textbf{Hat Matrix} & $H = X(X^\top X)^{-1}X^\top$ \newline Symmetric, idempotent \newline $\text{tr}(H) = p+1$ & Maps observed $y$ to fitted $\hat{y}$. \\
+\addlinespace
+\textbf{Sampling Distribution} & $\hat{\beta} \sim N(\beta, \sigma^2 (X^\top X)^{-1})$ \newline $\frac{(n-k)s^2}{\sigma^2} \sim \chi^2_{n-k}$ & $k = p+1$ is number of parameters. \\
+\addlinespace
+\textbf{Independence} & $\hat{\beta}$ and $s^2$ are independent & Key property for constructing t-statistics. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 5: NLM: Regression Diagnostics}
+
+
+
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Leverage} & $h_{ii} = [H]_{ii}$ where $H = X(X^\top X)^{-1}X^\top$ \newline $0 \leq h_{ii} \leq 1$ \newline $\frac{1}{n}\sum h_{ii} = \frac{p+1}{n}$ & Measures influence of observation $i$ on its own fitted value. \\
+\addlinespace
+\textbf{High Leverage} & $h_{ii} > \frac{2(p+1)}{n}$ & Rule of thumb for identifying high-leverage points. \\
+\addlinespace
+\textbf{Residual Distribution} & $\hat{\varepsilon} \sim N(\mathbf{0}, \sigma^2(I - H))$ \newline $\text{Var}(\hat{\varepsilon}_i) = \sigma^2(1 - h_{ii})$ & Residuals are correlated with non-constant variance. \\
+\addlinespace
+\textbf{Standardized Residuals} & $r_i = \frac{\hat{\varepsilon}_i}{s\sqrt{1 - h_{ii}}}$ & Accounts for non-constant variance. Used to identify outliers. \\
+\addlinespace
+\textbf{Outlier Threshold} & $|r_i| > 2$ or $|r_i| > 3$ & Common cutoffs for identifying outliers. \\
+\addlinespace
+\textbf{Cook's Distance} & $D_i = \frac{r_i^2}{p+1} \cdot \frac{h_{ii}}{1 - h_{ii}}$ \newline $= \frac{(\hat{\beta}_{(i)} - \hat{\beta})^\top X^\top X (\hat{\beta}_{(i)} - \hat{\beta})}{(p+1)s^2}$ & Measures influence of observation $i$ on all fitted values. \\
+\addlinespace
+\textbf{Influential Point} & $D_i > F_{k, n-k, 0.5}$ & Rule of thumb for identifying influential observations. \\
+\addlinespace
+\textbf{Residual vs Fitted Plot} & Plot $\hat{\varepsilon}_i$ vs $\hat{y}_i$ & Check for patterns, non-constant variance, outliers. \\
+\addlinespace
+\textbf{Q-Q Plot} & Plot standardized residuals vs \newline theoretical quantiles & Check normality assumption. Points should lie on straight line. \\
+\addlinespace
+\textbf{Residuals vs Leverage} & Plot $r_i$ vs $h_{ii}$ with Cook's distance contours & Identify influential high-leverage points. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 6: NLM: Categorical Variables}
+
+
+
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{Dummy Variables} & $d$ levels $\Rightarrow$ $d-1$ indicators \newline $x_B \in \{0,1\}$, $x_C \in \{0,1\}$, etc. & Encode categorical variable with $d$ levels using $d-1$ binary indicators. \\
+\addlinespace
+\textbf{Reference Level} & Level not explicitly included \newline (e.g., Class A when $x_B = x_C = 0$) & Baseline category to which others are compared. \\
+\addlinespace
+\textbf{Model with Reference} & $Y = \beta_0 + \beta_1 X_1 + \mu_B x_B + \mu_C x_C + \varepsilon$ & $\mu_B$, $\mu_C$ measure difference from reference level. \\
+\addlinespace
+\textbf{Interpretation} & Class A: $\hat{Y} = \hat{\beta}_0 + \hat{\beta}_1 X_1$ \newline Class B: $\hat{Y} = (\hat{\beta}_0 + \hat{\mu}_B) + \hat{\beta}_1 X_1$ \newline Class C: $\hat{Y} = (\hat{\beta}_0 + \hat{\mu}_C) + \hat{\beta}_1 X_1$ & Parallel lines with different intercepts. \\
+\addlinespace
+\textbf{No Reference Level} & $Y = \beta_1 X_1 + \mu_A x_A + \mu_B x_B + \mu_C x_C + \varepsilon$ & Include all $d$ levels; no intercept term. \\
+\addlinespace
+\textbf{Centering} & $Y = \beta_1 (X_j - \overline{X}) + \mu_A x_A + \cdots + \varepsilon$ & Center predictors around mean for interpretability. \\
+\addlinespace
+\textbf{Interaction Terms} & $Y = \beta_0 + \beta_1 X_1 + \mu_B x_B + \gamma_B (x_B \cdot X_1) + \varepsilon$ & Allow non-parallel lines (different slopes). \\
+\addlinespace
+\textbf{Interaction Interpretation} & Class A: $\hat{Y} = \hat{\beta}_0 + \hat{\beta}_1 X_1$ \newline Class B: $\hat{Y} = (\hat{\beta}_0 + \hat{\mu}_B) + (\hat{\beta}_1 + \hat{\gamma}_B) X_1$ & Both intercept and slope differ by category. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 7: NLM: Inference}
+
+
+
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{T-Statistic} & $T = \frac{\alpha^\top \hat{\beta} - \alpha^\top \beta}{s\sqrt{\alpha^\top (X^\top X)^{-1} \alpha}} \sim t_{n-k}$ & Tests linear combination of parameters. \\
+\addlinespace
+\textbf{Single Coefficient Test} & $T_j = \frac{\hat{\beta}_j - \beta_j}{s\sqrt{d_{jj}}} \sim t_{n-k}$ \newline where $d_{jj} = [(X^\top X)^{-1}]_{jj}$ & Test $H_0: \beta_j = 0$ vs $H_a: \beta_j \neq 0$. \\
+\addlinespace
+\textbf{Standard Error} & $SE(\hat{\beta}_j) = s\sqrt{d_{jj}}$ & Standard error of coefficient estimate. \\
+\addlinespace
+\textbf{CI for Coefficient} & $\hat{\beta}_i \pm t_{n-k,\alpha/2} s\sqrt{d_{ii}}$ & $100(1-\alpha)\%$ confidence interval for $\beta_i$. \\
+\addlinespace
+\textbf{CI for Mean Response} & $x^\top \hat{\beta} \pm t_{n-k,\alpha/2} s\sqrt{x^\top (X^\top X)^{-1} x}$ & CI for $\mathbb{E}[Y | X = x^\top]$. \\
+\addlinespace
+\textbf{Nested Models} & Model $M_1$ nested in $M_2$ if \newline $M_1$ obtained from $M_2$ by \newline imposing $A\beta = C$ & $M_1$ is special case of $M_2$ with fewer parameters. \\
+\addlinespace
+\textbf{Sum of Squares Decomposition} & $TSS = RegSS + SSE$ \newline $\sum (y_i - \bar{y})^2 = \sum (\hat{y}_i - \bar{y})^2 + \sum (y_i - \hat{y}_i)^2$ & Total variation = Explained + Unexplained. \\
+\addlinespace
+\textbf{F-Statistic (Overall)} & $F = \frac{RegSS/(k-1)}{SSE/(n-k)} \sim F_{k-1,n-k}$ under $H_0$ & Tests $H_0: \beta^* = 0$ (all slopes zero). \\
+\addlinespace
+\textbf{F-Statistic (Nested)} & $F = \frac{(D_1 - D_2)/q}{D_2/(n-k)} \sim F_{q,n-k}$ under $H_0$ \newline $q = k_2 - k_1$ & Tests $H_0: A\beta = C$ comparing nested models. \\
+\addlinespace
+\textbf{Deviance} & $D_0 = \sum (y_i - \bar{y})^2$ (null model) \newline $D_1 = \sum (y_i - \hat{y}_i)^2$ (full model) & Measures unexplained variation. \\
+\addlinespace
+\textbf{$R^2$} & $R^2 = \frac{RegSS}{TSS} = 1 - \frac{SSE}{TSS}$ \newline $0 \leq R^2 \leq 1$ & Proportion of variance explained. \\
+\addlinespace
+\textbf{Adjusted $R^2$} & $R^2_{adj} = 1 - (1-R^2)\frac{n-1}{n-k}$ & Penalizes model complexity. Can decrease when adding variables. \\
+\addlinespace
+\textbf{AIC} & $AIC = n\log(SSE/n) + 2k + \text{const}$ & Model selection criterion. Lower is better. Balances fit and complexity. \\
+\bottomrule
+\end{longtable}
+
+
+\subsection*{Chapter 8: Generalized Linear Models (GLMs)}
+
+
+
+
+\small
+\begin{longtable}{p{0.20\textwidth}p{0.32\textwidth}p{0.43\textwidth}}
+\toprule
+\textbf{Term} & \textbf{Formula} & \textbf{Description} \\
+\midrule
+\textbf{EDM Canonical Form} & $f(y|\theta,\phi) = a(y,\phi) \exp\left(\frac{y\theta - b(\theta)}{\phi}\right)$ & $\theta$ = canonical parameter, $\phi$ = dispersion parameter, $b(\theta)$ = cumulant function. \\
+\addlinespace
+\textbf{Mean \& Variance} & $\mathbb{E}[Y] = \mu = b'(\theta)$ \newline $\mathrm{Var}(Y) = \phi b''(\theta) = \phi V(\mu)$ & Mean and variance of EDM. $V(\mu)$ is the variance function. \\
+\addlinespace
+\textbf{Canonical Link} & $g(\mu) = \theta = (b')^{-1}(\mu)$ \newline $g(\mu) = \eta = X\beta$ & Links mean $\mu$ to linear predictor $\eta$. \\
+\addlinespace
+\textbf{Variance Function} & $V(\mu) = b''(\theta) = \frac{d\mu}{d\theta}$ \newline $\theta = \int \frac{1}{V(\mu)} d\mu$ \newline $b = \int \frac{\mu}{V(\mu)} d\mu$ & Determines variance-mean relationship. Used to derive $\theta$ and $b$ from $V(\mu)$. \\
+\addlinespace
+\textbf{Unit Deviance} & $d(y,\mu) = 2[t(y,y) - t(y,\mu)]$ \newline where $t(y,\mu) = y\theta - b(\theta)$ & Likelihood-based fit measure. Always $\geq 0$; equals 0 iff $y=\mu$. \\
+\addlinespace
+\textbf{Total Deviance} & $D(y,\mu) = \sum_{i=1}^{n} w_i d(y_i, \mu_i)$ & Overall model fit. Smaller = better fit. \\
+\addlinespace
+\textbf{Scaled Deviance} & $D^{*}(y,\mu) = \frac{D(y,\mu)}{\phi}$ & Deviance scaled by dispersion parameter. \\
+\addlinespace
+\textbf{MLE for $\beta$} & $\hat{\beta} = \arg\min_{\beta} D(y,\mu)$ \newline where $\mu_i = g^{-1}(x_i^T\beta)$ & Minimize total deviance. Independent of $\phi$. \\
+\addlinespace
+\textbf{Residual Deviance} & $D(y,\hat{\mu}) = \sum_{i=1}^{n} w_i d(y_i, \hat{\mu}_i)$ \newline where $\hat{\mu}_i = g^{-1}(x_i^T\hat{\beta})$ & Total deviance at MLEs. \\
+\addlinespace
+\textbf{Pearson Residuals} & $r_i = \frac{y_i - \hat{\mu}_i}{\sqrt{V(\hat{\mu}_i)}}$ & Standardized residuals. Approx. $\sim N(0,\phi)$ for large $n$. For diagnostics. \\
+\addlinespace
+\textbf{MLE for $\phi$} & $\hat{\phi} = \frac{1}{n-k} \sum_{i=1}^{n} w_i r_i^2$ \newline $\frac{(n-k)\hat{\phi}}{\phi} \sim \chi^2_{n-k}$ & Pearson estimator where $k$ = \# parameters in $\beta$. \\
+\addlinespace
+\textbf{Weighted EDM} & $f(y_i|\theta,\phi) = a(y_i, \phi/w_i) \exp\left(\frac{w_i(y_i\theta - b(\theta))}{\phi}\right)$ & Common $\phi$ with known weights $w_i > 0$. \\
+\bottomrule
+\end{longtable}
+
+
+\end{document}
+

@@ -1,0 +1,165 @@
+---
+title: "ST961 Review"
+output: html_document
+---
+
+```{r setup, include=FALSE, echo=FALSE}
+# include=FALSE: Runs code but hides both code and output from the final report.
+# echo=FALSE: Hides the code but displays the output (plots, tables, etc.) in the report.
+
+library(ggplot2)
+library(GLMsData)
+library(statmod)
+data(lime)
+lime$Origin <- factor(lime$Origin)
+str(lime)
+```
+
+```{r plot, echo=FALSE}
+# Plot Foliage against DBH
+plot(Foliage ~ DBH, type="n", las=1,
+     xlab="DBH (in cm)", ylab="Foliage biomass (in kg)",
+     ylim = c(0, 15), xlim=c(0, 40), data=lime)
+points(Foliage ~ DBH, data=subset(lime, Origin=="Coppice"), pch=1)
+points(Foliage ~ DBH, data=subset(lime, Origin=="Natural"), pch=2)
+points(Foliage ~ DBH, data=subset(lime, Origin=="Planted"), pch=3)
+legend("topleft", pch=c(1, 2, 3),
+       legend=c("Coppice", "Natural","Planted"))
+
+# Plot Foliage against DBH, on log scale
+plot(log(Foliage) ~ log(DBH), type="n", las=1,
+     xlab="log of DBH (in cm)", ylab="log of Foliage biomass (in kg)",
+     ylim = c(-5, 3), xlim=c(0, 4), data=lime)
+points(log(Foliage) ~ log(DBH), data=subset(lime, Origin=="Coppice"), pch=1)
+points(log(Foliage) ~ log(DBH), data=subset(lime, Origin=="Natural"), pch=2)
+points(log(Foliage) ~ log(DBH), data=subset(lime, Origin=="Planted"), pch=3)
+
+# Plot Foliage against Age
+plot(Foliage ~ Age, type="n", las=1,
+     xlab="Age (in years)", ylab="Foliage biomass (in kg)",
+     ylim = c(0, 15), xlim=c(0, 150), data=lime)
+points(Foliage ~ Age, data=subset(lime, Origin=="Coppice"), pch=1)
+points(Foliage ~ Age, data=subset(lime, Origin=="Natural"), pch=2)
+points(Foliage ~ Age, data=subset(lime, Origin=="Planted"), pch=3)
+
+# Plot Foliage against Origin
+plot(Foliage ~ Origin, data=lime, ylim=c(0, 15),
+     las=1, ylab="Foliage biomass (in kg)")
+```
+
+```{r analysis, echo=FALSE}
+# Define age groups
+lime$AgeGrp <- cut(lime$Age, breaks=4 )
+# Now compute means and variances of each origin/age group:
+vr <- with( lime, tapply(Foliage, list(AgeGrp, Origin), "var" ) )
+mn <- with( lime, tapply(Foliage, list(AgeGrp, Origin), "mean" ) )
+# Plot
+plot( log(vr) ~ log(mn), las=1, pch=19,
+xlab="log(group means)", ylab="log(group variance)")
+mf.lm <- lm( c(log(vr)) ~ c(log(mn)) )
+coef( mf.lm )
+abline( coef( mf.lm ), lwd=2)
+```
+
+```{r 11.5}
+# Fitting a Gamma GLM with a log link
+lime.log <- glm(Foliage ~ Origin * log(DBH), family = Gamma(link = "log"), data = lime)
+
+# Attempting to fit with an inverse link
+# lime.inv <- update(lime.log, family=Gamma(link="inverse"))
+#  (often requires starting values)
+# lime.inv <- update(lime.log, family = Gamma(link = "inverse"), mustart = fitted(lime.log))
+
+# Attempting to fit with an identity link (often requires starting values)
+# lime.id <- update(lime.log, family = Gamma(link = "identity"), mustart = fitted(lime.log))
+
+# Standard residual plots for diagnostic analysis
+plot(rstudent(lime.log) ~ fitted(lime.log))
+
+## STDIZD RESIDUALS vs FITTED VALUES on constant-info scale
+plot(rstandard(lime.log) ~ log(fitted(lime.log)), main="Log link", las=1,
+     xlab="Log of fitted values", ylab="Standardized residuals")
+
+## CHECK LINEAR PREDICTOR
+eta.log <- lime.log$linear.predictor
+plot(resid(lime.log, type="working") + eta.log ~ eta.log, las=1,
+     ylab="Working resid", xlab="Linear predictor, eta")
+
+## QQ PLOT OF RESIDUALS
+# Note: qresid requires the statmod package
+qqnorm(qr1 <- qresid(lime.log), las=1); qqline(qr1)
+
+## COOK'S DISTANCE
+plot(cooks.distance(lime.log), ylab="Cook's distance", las=1, type="h")
+
+colSums(influence.measures(lime.log)$is.inf)
+```
+```{r }
+# 1. Fit the Gamma GLM (Example from Section 11.5)
+# Note: Interaction model as used in the textbook
+lime.log <- glm(Foliage ~ Origin * log(DBH), family = Gamma(link = "log"), data = lime)
+
+# Set up a 2x2 plotting area
+# par(mfrow = c(2, 2))
+
+# 2. Plotting the fit against the scatterplot
+# We sort by DBH to ensure the lines connect the points properly
+plot(Foliage ~ DBH, data = lime, las = 1, main = "GLM Fit vs Data", col = "grey")
+# Overlaying predicted values (log-link means an exponential relationship)
+new_dbh <- seq(min(lime$DBH), max(lime$DBH), length = 100)
+# Create a prediction for a specific 'Origin' level (e.g., 'Coppice')
+preds <- predict(lime.log, newdata = data.frame(DBH = new_dbh, Origin = "Coppice"), type = "response")
+lines(new_dbh, preds, col = "red", lwd = 2)
+
+# 3. Check the Systematic Component (Working Responses)
+# Plot working responses zi against the linear predictor eta
+z <- resid(lime.log, type = "working") + lime.log$linear.predictor
+plot(z ~ lime.log$linear.predictor, xlab = "Linear Predictor", 
+     ylab = "Working Responses", main = "Link Function Check")
+abline(0, 1, col = "blue") # Line of equality
+
+# 4. Check Individual Covariates (Partial Residuals)
+# Partial residuals identify if DBH is on the correct scale
+termplot(lime.log, partial.resid = TRUE, las = 1, terms = "log(DBH)", 
+         main = "Partial Residual Plot")
+
+# 5. Check Random Component (Quantile Residuals)
+# Recommended for non-normal GLMs to check for patterns or outliers
+qqnorm(qresid(lime.log), main = "Q-Q Plot of Quantile Residuals")
+qqline(qresid(lime.log))
+```
+
+```{r 11.6}
+# Mean deviance estimator of phi
+phi.md <- deviance(lime.log) / df.residual(lime.log)
+
+# Pearson estimator of phi (default in R)
+phi.pearson <- summary(lime.log)$dispersion
+c( "Mean Deviance"=phi.md, "Pearson"=phi.pearson)
+
+# Analysis of Deviance using an F-test (since phi is estimated)
+anova(lime.log, test = "F")
+
+# Specifying a different dispersion estimate for the ANOVA
+anova(lime.log, test = "F", dispersion = phi.md)
+```
+
+```{r}
+# Extracting detailed coefficients
+printCoefmat(coef(summary(lime.log)), 3)
+```
+
+```{r 11.6.2}
+# Fitting an Inverse Gaussian GLM
+lime.iG <- glm(Foliage ~ Origin * log(DBH), 
+               family = inverse.gaussian(link = "log"), 
+               data = lime)
+
+# Comparison of phi estimates
+phi.iG.mle <- deviance(lime.iG) / length(lime$Foliage)
+phi.iG.md <- deviance(lime.iG) / df.residual(lime.iG)
+phi.iG.pearson <- summary(lime.iG)$dispersion
+
+# Comparing models using AIC
+c("Gamma:" = AIC(lime.log), "inv. Gauss.:" = AIC(lime.iG))
+```

@@ -1,0 +1,53 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{st963_notes_style}[2025/12/25 ST963 Notes Style]
+
+% --- Core Layout & Geometry ---
+\RequirePackage[landscape, top=0.7in, bottom=0.7in, left=0.7in, right=0.7in, footskip=0.2in]{geometry}
+\RequirePackage{multicol}
+\RequirePackage{amsmath, amssymb, amsthm, amsfonts}
+\RequirePackage{booktabs, array, xcolor}
+\RequirePackage{longtable}
+\RequirePackage{graphicx}
+\RequirePackage{enumitem}
+\RequirePackage{caption}
+\RequirePackage{titlesec}
+\RequirePackage[expansion=false]{microtype}
+\RequirePackage[pdftex]{hyperref}
+\RequirePackage{bm}
+
+% --- Math Operators ---
+\DeclareMathOperator{\var}{Var}
+\DeclareMathOperator{\cov}{Cov}
+\DeclareMathOperator{\corr}{Corr}
+\DeclareMathOperator{\argmin}{argmin}
+\DeclareMathOperator{\argmax}{argmax}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\sign}{sign}
+\newcommand{\N}{\mathcal{N}}
+
+% --- Spacing Tweaks ---
+\setlength{\columnsep}{0.3in}
+\setlength{\columnseprule}{0.1pt}
+\def\columnseprulecolor{\color{gray!30}}
+
+\AtBeginDocument{
+  \setlength{\abovedisplayskip}{3pt}
+  \setlength{\belowdisplayskip}{3pt}
+  \setlength{\abovedisplayshortskip}{0pt}
+  \setlength{\belowdisplayshortskip}{0pt}
+  \pagestyle{empty}
+}
+
+\setlist{nosep, leftmargin=*}
+
+% --- Header Formatting ---
+\titleformat{\section}{\color{blue!80!black}\normalfont\large\bfseries}{\thesection}{1em}{}[\titlerule]
+\titlespacing*{\section}{0pt}{1.2ex plus 0.5ex minus .2ex}{0.4ex plus .1ex}
+
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{0.8ex plus 0.4ex minus .2ex}{0.2ex}
+
+\titleformat{\subsubsection}{\normalfont\small\bfseries}{\thesubsubsection}{1em}{}
+\titlespacing*{\subsubsection}{0pt}{0.6ex plus 0.3ex minus .2ex}{0.1ex}
